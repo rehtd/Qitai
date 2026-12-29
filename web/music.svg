@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 204" fill="none">
+<defs>
+ <linearGradient id="cover" x1="0.3" x2=".85" y2="1"><stop stop-color="#f49c6d"/><stop offset="1" stop-color="#db635d"/></linearGradient>
+ <linearGradient id="record" x1=".18" y1="0" x2=".78" y2=".88"><stop stop-color="#714449"/><stop offset=".54" stop-color="#3e2936"/><stop offset="1" stop-color="#352337"/></linearGradient>
+ <linearGradient id="fade"><stop stop-color="#ffb183" stop-opacity="0"/><stop offset="1" stop-color="#fb906f"/></linearGradient>
+ <path id="wave" d="M0 158 Q75 66 156 119T367 64"/>
+ <g id="star" fill="#e78559"><path d="M0-12Q1-1 10 0 1 1 0 12-1 1-10 0-1-1 0-12Z"/></g>
+ <g id="note" fill="#bb5c49"><ellipse rx="6.8" ry="4.4" transform="rotate(-20)"/><path d="M3.8-1v-25l14 4v6l-11.6-4v19Z"/></g>
+</defs>
+<circle cx="245" cy="115" r="95" fill="#ffdbc0"/>
+<g stroke="url(#fade)" stroke-width="1.7" opacity=".74">
+ <use href="#wave" y="-24"/><use href="#wave" y="-12"/><use href="#wave"/><use href="#wave" y="12"/><use href="#wave" y="24"/>
+</g>
+<use href="#note" transform="translate(108 83) rotate(16)"/>
+<use href="#note" transform="translate(320 37) scale(.85) rotate(-7)"/>
+<use href="#star" x="156" y="36"/><use href="#star" x="342" y="88"/><use href="#star" x="91" y="169"/>
+<path d="M192 21q5 9 12 9-8 1-12 10-2-9-11-10 9 0 11-9" fill="#fff7de"/>
+<ellipse cx="228" cy="187" rx="116" ry="9" fill="#eba778" opacity=".25"/>
+<g transform="rotate(-12 199 114)">
+ <rect x="132" y="52" width="132" height="133" rx="5" fill="#b84941"/>
+ <rect x="132" y="48" width="132" height="133" rx="5" fill="url(#cover)"/>
+ <path d="M133 130q22-68 82-70M133 146q36-69 82-75m-82 92q47-69 82-81m-76 99q44-66 76-88m-58 88q20-33 58-77" stroke="#ffd19e" stroke-width="3"/>
+ <path d="M142 60h29m-29 7h18" stroke="#fff5cd" stroke-width="3" stroke-linecap="round"/>
+</g>
+<g transform="translate(259 112)">
+ <circle r="74" fill="url(#record)"/>
+ <g stroke="#dc9790" opacity=".3">
+  <circle r="70"/><circle r="65"/><circle r="59"/><circle r="55"/><circle r="50"/><circle r="46"/><circle r="41"/><circle r="36"/>
+ </g>
+ <path d="M0 0-62-32a70 70 0 0 1 39-34Zm0 0 62 32a70 70 0 0 1-39 34Z" fill="#fff1c7" opacity=".11"/>
+ <path d="M0 0-49-50a70 70 0 0 1 15-11Zm0 0 49 50a70 70 0 0 1-15 11Z" fill="#ffefd7" opacity=".13"/>
+ <circle r="30" fill="#dd674c"/><circle r="25" fill="#ffbb82"/>
+ <path d="M-22 5 22-6a23 23 0 0 1-44 11" fill="#fff0c9"/>
+ <circle r="5.6" fill="#43303c"/>
+</g>
+<path stroke="#fff5d8" stroke-width="2.6" d="M210 75q9-13 23-19" stroke-linecap="round"/>
+<use href="#star" transform="translate(329 162) scale(1.2)"/>
+</svg>

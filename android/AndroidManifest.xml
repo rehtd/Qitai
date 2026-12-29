@@ -1,0 +1,60 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="cn.qitai.hub" android:versionCode="11" android:versionName="2.5.0">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- WebView's audio device selector needs both. The project prompt and
+         Android runtime RECORD_AUDIO consent are still required. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <queries>
+        <package android:name="cn.qitai.universal"/>
+        <package android:name="cn.qitai.hub"/>
+    </queries>
+    <application android:allowBackup="false" android:usesCleartextTraffic="true"
+        android:label="栖台" android:icon="@drawable/icon" android:theme="@style/AppTheme"
+        android:supportsRtl="true" android:enableOnBackInvokedCallback="false">
+        <activity android:name=".MainActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize" android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="qitai" android:host="pair"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".ProjectActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".ReceivedActivity" android:exported="true" android:label="栖台 · 接收分享"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".DirectActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".SharedProjectActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"/>
+        <service android:name=".ShareJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
+        <activity android:name=".ReaderActivity" android:exported="false"/>
+        <service android:name=".MessageJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
+        <service android:name=".UpdateJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
+        <activity android:name=".MoveActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"/>
+        <provider android:name=".MoveProvider" android:authorities="cn.qitai.hub.move"
+            android:exported="false" android:grantUriPermissions="true"/>
+    </application>
+</manifest>

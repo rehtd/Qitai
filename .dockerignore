@@ -1,0 +1,21 @@
+# Empty by default. Only the stand-alone station belongs in the Docker build context.
+**
+!share_station.py
+!sharing/
+sharing/*
+!sharing/__init__.py
+!sharing/protocol.py
+!sharing/origins.py
+!sharing/store.py
+!sharing/delivery.py
+!sharing/station.py
+!sharing/assets/
+sharing/assets/*
+!sharing/assets/gate.js
+!sharing/assets/gate.css
+!sharing/assets/index.html
+!packaging/
+packaging/*
+!packaging/station/
+packaging/station/*
+!packaging/station/Dockerfile

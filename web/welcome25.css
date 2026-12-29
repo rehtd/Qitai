@@ -1,0 +1,35 @@
+/* Desktop first-use panel and the guided setup dialog. */
+.welcome-demo{
+  width:min(100%,375px);display:flex;align-items:center;gap:12px;text-align:left;
+  margin:4px auto;padding:12px 14px;border:1px solid var(--line);border-radius:15px;
+  background:var(--panel);line-height:1.45;font-weight:600
+}
+.welcome-demo>span:nth-child(2){min-width:0;flex:1;overflow-wrap:anywhere}
+.welcome-demo small{display:block;color:var(--dim);font-size:.8rem;font-weight:400;margin-top:3px}
+.welcome-demo>svg{color:var(--accent)}
+.first-project .welcome-demo{margin-top:12px;width:min(100%,336px)}
+.welcome-progress{background:var(--tint);border-radius:16px;padding:14px 16px;color:var(--accent);margin-bottom:6px}
+.welcome-progress>div{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.welcome-progress span{flex:none;font-size:.85rem;font-weight:600}
+.welcome-progress ol{margin:10px 0;padding:0;display:flex;gap:6px;list-style:none}
+.welcome-progress li{background:var(--panel);height:5px;border-radius:4px;flex:1}
+.welcome-progress [data-done=true]{background:var(--accent)}
+.welcome-progress .hint{color:var(--ink)}
+.welcome-pending{padding:14px 8px;margin-top:14px;border-block:1px solid var(--line)}
+#guide-access{padding:12px 14px;margin:4px 0}
+#guide-access p{color:var(--dim);font-size:.83rem}
+#guide-access .action{padding:8px 3px;border-top:1px solid var(--line);border-radius:0}
+@media(max-width:420px){
+  .welcome-demo{gap:9px;padding:10px}
+  .welcome-demo .emblem{height:36px;width:36px;border-radius:10px}
+  .welcome-demo>svg{display:none}
+  .first-project .welcome-demo{max-width:310px}
+}
+
+@media(max-width:420px) and (max-height:760px){
+  .first-project.welcome{padding:16px;gap:7px}
+  .first-project .welcome-icon{width:44px;height:44px;border-radius:14px;margin-bottom:2px}
+  .first-project .welcome-icon svg{width:24px}
+  .first-project .intro-steps button{padding-inline:7px;gap:5px}
+  .first-project .welcome-demo,.first-project .welcome-actions{margin-top:5px}
+}

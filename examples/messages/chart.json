@@ -1,0 +1,13 @@
+{
+  "title": "本周阅读记录",
+  "format": "chart",
+  "summary": "近五天共读了 72 页",
+  "content": {
+    "type": "line",
+    "labels": ["周一", "周二", "周三", "周四", "周五"],
+    "values": [10, 16, 12, 14, 20]
+  },
+  "actions": [
+    {"action": "snooze", "label": "稍后提醒"}
+  ]
+}

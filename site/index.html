@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f8f5">
+  <meta name="description" content="用栖台管理自己做的网页和小工具。电脑接入本地项目，安卓手机配对后随时打开，支持静态网页离线保存和临时体验链接。">
+  <title>栖台 Qitai · 自己做的工具，手机随手用</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="site.css">
+  <script src="demo.js" defer></script>
+</head>
+<body>
+<header><nav class="wrap" aria-label="主页导航">
+  <a class="brand" href="./"><img width="34" height="34" src="icon.svg" alt="">栖台 <span>Qitai</span></a>
+  <a class="wide" href="#start">快速上手</a><a class="wide" href="#faq">常见问题</a>
+  <a href="https://github.com/rehtd/Qitai">GitHub ↗</a><a href="#get" class="pill">下载</a>
+</nav></header>
+<main>
+<section class="hero wrap">
+ <div class="pitch">
+  <a class="edition" href="https://github.com/rehtd/Qitai/releases/tag/v2.5.0"><i></i> V2.5.0 公开测试版 <span>查看更新 ↗</span></a>
+  <h1>自己做的工具，<br><em>手机随手用。</em></h1>
+  <p>把用 AI 写的网页和电脑上的小工具放进栖台。手机配对一次，下次点开就用，省去反复找端口、复制网址。</p>
+  <div class="actions"><a class="pill large" href="#get">免费下载 <span>↓</span></a><a class="outline" href="#start">看看怎么用</a></div>
+  <small>Windows x64　·　Android 8.0+　·　Apache-2.0 开源</small>
+ </div>
+ <div class="stage" aria-label="交互演示，可切换项目并在右侧手机模型中试用">
+  <div class="desktop">
+   <div class="titlebar"><b></b><b></b><b></b> <span>栖台 · 我的项目</span></div>
+   <div class="lib">
+    <h2>我的项目</h2>
+    <div class="featured">我的收藏<br><strong>随手计数</strong></div>
+    <div class="picker" aria-label="选择演示项目">
+     <button data-demo="count" aria-pressed="true"><span>＋</span>随手计数 <small>本地网页</small></button>
+     <button data-demo="word" aria-pressed="false"><span>Aa</span>单词卡片 <small>本地网页</small></button>
+     <button data-demo="timer" aria-pressed="false"><span>◴</span>专注时钟 <small>本地网页</small></button>
+    </div>
+   </div>
+  </div>
+  <div class="phone">
+   <div class="notch"></div>
+   <div class="appname"><img src="icon.svg" width="19" height="19" alt="">栖台</div>
+   <div class="applet">
+    <span id="demo-name">随手计数</span>
+    <output id="value" aria-live="off">0</output>
+    <button id="act" aria-label="计数加一">+ 1</button>
+    <button id="alt">重置</button>
+   </div>
+  </div>
+  <p class="caption">交互演示 · 选个项目，在手机模型里试试</p>
+ </div>
+</section>
+<section class="intro" id="start"><div class="wrap">
+ <p class="label">快速上手</p><h2>从电脑到手机，走一遍就会。</h2>
+ <div class="steps">
+  <article><span>01</span><h3>收进项目库</h3><p>打开电脑端，点「添加项目」。选一个 HTML 文件，或填正在运行的网页端口，例如 <code>5173</code>。还没有项目就试试「随手计数」。</p></article>
+  <article><span>02</span><h3>决定手机能看什么</h3><p>编辑项目，勾选「允许已配对的手机访问」。在同一可信 Wi-Fi 下点「连接手机」，用手机扫码并核对电脑指纹。</p></article>
+  <article><span>03</span><h3>以后，点开就用</h3><p>支持离线的静态网页，可从安卓 App 下载到本机，重连后增量更新。使用后端工具时，请让电脑和服务保持在线。</p></article>
+ </div>
+ <a class="link" href="https://github.com/rehtd/Qitai/blob/main/docs/v2.5.md">阅读完整使用指南 ↗</a>
+</div></section>
+<section class="wrap get" id="get">
+ <div><p class="label">免费下载 · V2.5.0</p><h2>先从电脑开始。</h2>
+ <p>安装包自带运行环境。已有用户请保留原来的数据目录，升级前先备份。安卓用户可以从配对的电脑下载安装包。</p>
+ <p><a class="link" href="https://github.com/rehtd/Qitai/releases/download/v2.5.0/SHA256SUMS.txt">核对 SHA-256</a>　<a class="link" href="https://github.com/rehtd/Qitai/releases/tag/v2.5.0">发行说明 ↗</a></p></div>
+ <div class="packages">
+  <a download href="https://github.com/rehtd/Qitai/releases/download/v2.5.0/Qitai-Setup-x64.exe"><span>Windows 安装版<small>64 位 · EXE · 推荐首次使用</small></span>↓</a>
+  <a download href="https://github.com/rehtd/Qitai/releases/download/v2.5.0/Qitai-Windows-x64.zip"><span>Windows 免安装版<small>64 位 · ZIP · 解压后运行 Qitai.exe</small></span>↓</a>
+  <a download href="https://github.com/rehtd/Qitai/releases/download/v2.5.0/Qitai-Universal.apk"><span>安卓通用版<small>Android 8.0 及以上 · APK</small></span>↓</a>
+ </div>
+</section>
+<section class="wrap faq" id="faq">
+ <h2>下载前，可能想问</h2>
+ <div>
+  <details><summary>接入项目需要上传源码吗？</summary><p>已经跑起来的本机 HTTP 网页可以只提供端口。项目和配置保存在自己的电脑。手机使用时会收到网页及相关数据。栖台不会把桌面程序自动转换成手机应用。</p></details>
+  <details><summary>不在同一个 Wi-Fi，还能用吗？</summary><p>已下载、无需后端的网页可以离线使用。异地访问自己的后端，推荐电脑和手机加入同一个 Tailscale 私网。请勿开放栖台管理端口到公网。</p></details>
+  <details><summary>朋友需要安装栖台吗？</summary><p>临时体验链接可以用浏览器打开。异地分享要在电脑配置 cloudflared 等公网途径，并保持项目在线。后端分享会开放整个展示端口，包括写入接口，请使用隔离的演示数据。可在设置里撤销链接。</p></details>
+  <details><summary>测试版如何升级？</summary><p>电脑端「设置 → 版本与下载」可填入官方源，选择包含公开测试版的渠道并保存。安卓原生升级需要同签名 APK，界面更新可单独选择信任的配对电脑或发行方。</p></details>
+  <details><summary>连不上，怎么反馈？</summary><p>在电脑「设置 → 连接诊断与反馈」查看排查建议。核对脱敏报告后可自行复制到 <a class="link" href="https://github.com/rehtd/Qitai/issues/new/choose">GitHub 反馈页</a>。请不要公开配对码、链接、个人日志和安全问题。</p></details>
+ </div>
+</section>
+</main>
+<footer><div class="wrap"><strong>栖台 Qitai</strong><a href="https://github.com/rehtd/Qitai/blob/main/PRIVACY.md">隐私说明</a><a href="https://github.com/rehtd/Qitai/security/policy">安全</a><a href="https://github.com/rehtd/Qitai/issues/new/choose">反馈</a><a href="https://github.com/rehtd/Qitai/blob/main/LICENSE">Apache-2.0</a></div></footer>
+</body>
+</html>

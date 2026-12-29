@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="SystemTheme" parent="android:style/Theme.Material.Light.NoActionBar"/>
+    <color name="surface">#F8F9FA</color>
+    <color name="accent">#087866</color>
+    <bool name="dark_icons">true</bool>
+    <style name="BaseTheme" parent="SystemTheme">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/surface</item>
+        <item name="android:colorBackground">@color/surface</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@color/surface</item>
+        <item name="android:windowLightStatusBar">@bool/dark_icons</item>
+        <!-- Android 8.0 still uses white navigation buttons. -->
+        <item name="android:navigationBarColor">#141A1A</item>
+    </style>
+    <style name="AppTheme" parent="BaseTheme"/>
+</resources>

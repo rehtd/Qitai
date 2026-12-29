@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>栖台 · 分享中心交互原型</title>
+<style>
+:root{color-scheme:light;--paper:#f4f6f4;--panel:#fff;--text:#172d2b;--muted:#536965;--line:#dae3df;--brand:#006755;--on:#fff;--mint:#e4f4ed;--soft:#f1f5f3;--accent:#edcb78;--dim:#fff5db;--warm:#77520c;--bad:#a53329;--risk:#fff1ed;--focus:#1779cc}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--text);font:1rem/1.55 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit;accent-color:var(--brand)}button,select,.tick{cursor:pointer}button,select{min-height:48px;border-radius:11px;transition:background .16s,color .16s,box-shadow .16s}button{border:0;color:var(--brand);background:transparent;font-weight:600;padding:10px 15px;display:inline-flex;justify-content:center;align-items:center;gap:8px;line-height:1.4}button:hover,button:focus-visible{background:var(--mint)}button:active{opacity:.72}button:disabled{opacity:.53;cursor:default}button.danger{color:var(--bad)}button.danger:hover{background:var(--risk)}
+.primary{color:var(--on);background:var(--brand)}.primary:hover,.primary:focus-visible{color:var(--on);background:var(--brand);box-shadow:0 3px 12px #00675532;filter:brightness(1.1)}.soft{background:var(--soft)}.quiet{font-size:.89rem;padding-inline:10px}
+select{background:var(--panel);border:1px solid var(--line);padding:8px 12px;width:100%;max-width:100%}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+span,div,article,section{min-width:0}h1,h2,h3,p{margin:0}h1{font-size:clamp(1.56rem,3vw,2rem);letter-spacing:-.035em}h2{font-size:1.25rem}h3{font-size:1rem}p,small,.sub{color:var(--muted);font-size:.88rem}small{display:block}svg{display:block;flex-shrink:0}.i{width:1.18em;height:1.18em;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+.wrap{width:min(1130px,93%);margin:auto}.flex{display:flex;align-items:center;gap:12px}.between{justify-content:space-between}.wraprow{flex-wrap:wrap}header{background:var(--panel);border-bottom:1px solid var(--line)}header>.wrap{min-height:72px;gap:8px}.brand{font-size:1.22rem;font-weight:700;letter-spacing:.02em}.brand b{font-size:.9rem;font-weight:500;color:var(--muted);border-left:1px solid var(--line);padding-left:16px;margin-left:4px}
+.tag{background:var(--mint);color:var(--brand);font-size:.78rem;font-weight:600;padding:4px 10px;border-radius:20px;display:inline-flex;gap:6px;align-items:center}.tag.gray{color:var(--muted);background:var(--soft)}.intro{margin:30px auto 22px}.intro p{margin-top:5px}.grid{display:grid;grid-template-columns:minmax(0,1.27fr) minmax(0,1fr);gap:26px;align-items:start}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 4px 20px #11352c03}.pad{padding:22px 26px}.pad+.pad{border-top:1px solid var(--line)}.step{display:flex;align-items:center;gap:11px;margin:0 0 16px;font-size:.98rem;font-weight:650}.num{font:600 .82rem/1.6 ui-monospace,Consolas,monospace;letter-spacing:.04em;color:var(--brand)}
+.switch{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--soft)}.switch button{flex:1;min-width:0;font-size:.92rem;color:var(--muted);padding:8px 4px}.switch button[aria-pressed=true]{background:var(--panel);color:var(--brand);box-shadow:0 1px 4px #19322912}
+.file{margin-top:14px}.fileicon{display:grid;place-items:center;width:46px;height:46px;background:var(--mint);border-radius:13px;color:var(--brand);flex:none}.fileicon .i{width:24px;height:24px}
+.line{height:1px;background:var(--line);margin:18px 0}
+.file strong{display:block;font-size:1rem}.file small{font-size:.83rem}.file .quiet{margin-left:auto;white-space:nowrap}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px}.modes button{display:block;text-align:left;color:var(--text);border:1px solid var(--line);border-radius:14px;padding:14px;position:relative;font-size:.96rem}.modes .i{width:23px;height:23px;color:var(--brand);margin-bottom:10px}.modes small{font-size:.82rem;font-weight:400;margin-top:4px}.modes button[aria-pressed=true]{background:var(--mint);box-shadow:inset 0 0 0 1px var(--brand);border-color:var(--brand);color:var(--brand)}
+.dot{position:absolute;right:12px;top:14px;width:16px;height:16px;background:var(--panel);border:1px solid var(--muted);border-radius:50%}[aria-pressed=true] .dot{border:5px solid var(--brand)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}.field{font-size:.9rem;font-weight:600}.field select{margin-top:7px;font-weight:400;font-size:.94rem}.hint{display:flex;align-items:flex-start;gap:9px;font-size:.835rem;color:var(--muted);margin-top:12px;line-height:1.6}.hint .i{margin-top:2px}
+.tick{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:54px;padding:6px 0;font-size:.95rem}.tick small{margin-top:2px;font-size:.82rem}.tick input{appearance:none;margin:0;width:43px;height:25px;flex-shrink:0;background:#85938d;border-radius:22px;position:relative;cursor:pointer}.tick input:before{content:'';position:absolute;top:3px;left:3px;width:19px;height:19px;background:white;border-radius:50%;transition:transform .16s}.tick input:checked{background:var(--brand)}.tick input:checked:before{transform:translateX(18px)}
+.wide{width:100%;margin-top:14px}.warn,.ok{border-radius:12px;padding:13px 15px;font-size:.87rem;line-height:1.65;overflow-wrap:anywhere}.warn{color:var(--warm);background:var(--dim)}.ok{color:var(--brand);background:var(--mint)}.righthead{margin:0 0 14px;font-size:.96rem;font-weight:600}.preview{padding:22px;background:var(--soft);border-radius:23px;border:1px solid var(--line);position:sticky;top:18px}.preview .box{box-shadow:0 5px 25px #133e330a}
+.cover{position:relative;overflow:hidden;background:#0b4d44;color:#fff;padding:26px;isolation:isolate;min-height:178px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:20px}.cover.f{background:#334967}.cover.s{background:#463f67}.cover .tag{background:#ffffff21;color:white}.cover h2{font-size:1.56rem;letter-spacing:-.02em;line-height:1.25;margin-bottom:7px}.cover p{color:#e8f5f3;font-size:.84rem}.art{width:50%;position:absolute;right:-3%;top:-13%;height:123%;z-index:-1;pointer-events:none}.cover>div{max-width:80%;text-shadow:0 1px 8px #123c38aa}
+.detail{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;color:var(--muted);font-size:.88rem}.detail b{font-weight:500;color:var(--text);text-align:right}.detail+.detail{border-top:1px solid var(--line)}
+.twobtn{display:flex;gap:10px;margin-top:10px}.twobtn button{flex:1;padding-inline:7px;font-size:.91rem}.full{width:100%}.preview>.sub{margin-top:12px}.status{margin:0 0 12px}.clip{font:500 .9rem/1.7 ui-monospace,Consolas,monospace;word-break:break-all;background:var(--soft);padding:14px;border-radius:10px;margin:14px 0 8px}.big{font:600 1.6rem/1.4 "Microsoft YaHei",sans-serif;margin-bottom:5px}
+footer{padding:24px 0 max(28px,env(safe-area-inset-bottom));font-size:.8rem;color:var(--muted)}dialog{padding:0;color:var(--text);border:none;border-radius:20px;background:var(--panel);width:min(470px,92%);max-height:88dvh}dialog::backdrop{background:#0c232667}dialog h2{margin:0}dialog .pad{padding-top:16px}dialog p{margin:12px 0}dialog .close{width:48px;padding:0}.pass{font-size:1.1rem;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);width:100%;min-height:48px}.hide{display:none}#err{color:var(--bad);font-size:.875rem}.bio{font-size:.96rem;line-height:1.65}
+@media(max-width:860px){.grid{grid-template-columns:1fr;gap:20px}.wrap{max-width:640px}.preview{position:static}.intro{margin-top:22px}.intro .tag{display:none}.pad{padding:20px}.brand b{padding-left:10px}.preview{padding:13px}.jump{display:inline-flex;white-space:nowrap;flex-shrink:0}}
+@media(max-width:520px){.intro h1{font-size:1.6rem}.intro{align-items:start}.intro p{font-size:.83rem}.jump{margin-top:-5px}.pad,.cover{padding:17px 16px}.preview .pad{padding:16px}.pair{gap:10px}.modes{gap:8px}.modes button{padding:11px}.brand b{display:none}.switch .i{display:none}.file .quiet{padding-inline:2px}.file{gap:8px}header>.wrap{min-height:62px}header .tag{font-size:.74rem}header .quiet{font-size:.84rem}.art{opacity:.69}.cover h2{font-size:1.36rem}.cover{min-height:146px}.fileicon{width:38px;height:38px}.switch button{font-size:.87rem}.quiet{padding-inline:7px}.step{margin-bottom:12px}.detail{flex-wrap:wrap}.twobtn{flex-wrap:wrap}.hint{font-size:.85rem}.wrap{width:94%}select{padding-left:6px}}
+@media(max-width:355px){.pair,.modes{grid-template-columns:1fr}.brand{gap:6px}.switch{flex-wrap:wrap}.file{flex-wrap:wrap}}
+@media(prefers-color-scheme:dark){:root{--paper:#101917;--panel:#192623;--text:#eaf4ef;--muted:#b4c7c1;--line:#3a4e47;--brand:#70debf;--on:#0a3127;--mint:#173d34;--soft:#202f2b;--dim:#3c311c;--warm:#ffd897;--bad:#ffa491;--risk:#452b27;--focus:#70b9fb}.tick input:checked:before{background:var(--on)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<body><header><div class="wrap flex between"><div class="flex brand"><svg width="33" height="33" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<defs><linearGradient id="a" x2=".88" y2="1"><stop stop-color="#159a82"/><stop offset="1" stop-color="#006a5b"/></linearGradient></defs>
+<rect width="64" height="64" rx="18" fill="url(#a)"/>
+<path d="M12 36 30 25q2-1.2 4 0l18 11q2.5 1.6 0 3L34 50q-2 1.2-4 0L12 39q-2.5-1.4 0-3Z" fill="#74dec0"/>
+<path d="M12 25 30 14q2-1.2 4 0l18 11q2.5 1.6 0 3L34 39q-2 1.2-4 0L12 28q-2.5-1.4 0-3Z" fill="white"/>
+<circle cx="32" cy="26.5" r="4.5" fill="#168772"/>
+</svg>
+ 栖台<b>分享中心</b></div><div class="flex"><span class="tag">交互原型</span><button class="quiet" id="reset">重新开始</button></div></div></header>
+<main class="wrap"><div class="intro flex between"><div><h1 id="heading">创建分享</h1><p id="lead">先选择要交付的内容，再看看对方会收到什么。</p></div><button class="hide jump quiet" id="jump">访客视图 ↓</button></div>
+<div class="grid"><section id="owner" class="box" aria-label="分享者操作"></section>
+<section class="preview" id="preview" tabindex="-1"><div class="flex between righthead"><span class="flex" id="visitorTitle">访客视图</span><span class="tag gray" id="phase">发布前预览</span></div><div id="guest" class="box" aria-live="polite"></div><p class="sub" id="help"></p></section></div>
+<footer>栖台 · 分享中心设计稿　所有项目均为虚构样例。操作仅在本页模拟，刷新即可重置，不读取文件、不上传、不联网。</footer></main>
+<dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const paths={folder:'M3 19V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Zm0-9h18',project:'M4 4h16v16H4zM4 9h16M8 6.5h.1M11 6.5h.1M8 15l2 2 5-5',backend:'M3 4h18v6H3zM3 14h18v6H3zM7 7h.1M7 17h.1M11 7h6M11 17h6',cloud:'M6 18h12a4 4 0 1 0-1.1-7.85A6 6 0 1 0 5.5 11 3.5 3.5 0 0 0 6 18Z',pc:'M3 4h18v13H3zM8 21h8M12 17v4',eye:'M2 12Q12-3 22 12 12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',x:'M6 6l12 12M6 18 18 6',lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 15v2',go:'M4 12h16M14 6l6 6-6 6',save:'M5 3h14v18l-7-4-7 4Z',down:'M12 3v12M7 10l5 5 5-5M4 16v5h16v-5',play:'M6 4l13 8-13 8z',info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v5M12 8h.1',check:'M4 12l5 5L20 6',bell:'M5 16h14l-2-3V9a5 5 0 1 0-10 0v4zM10 20h4'};
+const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
+const data=[
+{kind:'静态项目',i:'project',title:'口语随身练',by:'阿树',meta:'12 个文件 · 8.6 MB',desc:'每天一句，在浏览器里练习常用口语。',list:['index.html','assets/ · 8 项','audio/ · 3 项'],excluded:'学习进度、账号设置、源代码和 .env'},
+{kind:'文件夹',i:'folder',title:'界面设计素材',by:'小雨',meta:'3 个文件 · 5.2 MB',desc:'这组素材包含两张界面配色图和一份使用说明。',list:['使用说明.txt','浅色方案.png','深色方案.png'],excluded:'未勾选的草稿、隐藏文件及目录链接'},
+{kind:'后端服务',i:'backend',title:'演示数据看板',by:'阿哲',meta:'FastAPI · 演示实例',desc:'通过受信任的私有网络体验带有模拟数据的服务。',list:['专用服务端口的所有路径','包括 API 及可能的写入操作'],excluded:'栖台管理端、其他项目及本地源文件'}];
+const init=(type=0)=>({type,cloud:type!==2,zip:type===1,source:false,pin:type===2,life:type===2?'1 小时':'7 天',limit:type===2?'1 个浏览器':'不限',live:false,online:true,revoked:false,expired:false,unlocked:false,ver:1,saved:0,sub:false,follow:true,modified:false,alert:false});
+let s=init(),last;const person=()=>data[s.type],ver=v=>'1.'+(v-1)+'.0',step=(n,label)=>`<h2 class="step"><span class="num">0${n}</span>${label}</h2>`;
+const button=(id,label,cls='',ico='',extra='')=>`<button data-op="${id}" class="${cls}" ${extra}>${ico?ic(ico):''}${label}</button>`;
+const flag=(id,title,sub='',extra='')=>`<label class="tick"><div>${title}${sub?`<small>${sub}</small>`:''}</div><input type="checkbox" role="switch" aria-label="${title}" data-toggle="${id}" ${s[id]?'checked':''} ${extra}></label>`;
+const field=(key,title,list)=>`<label class="field">${title}<select data-field="${key}">${list.map(v=>`<option ${v===s[key]?'selected':''}>${v}</option>`).join('')}</select></label>`;
+const row=(name,val)=>`<div class="detail"><span>${name}</span><b>${val}</b></div>`, hint=(text,ico='info')=>`<div class="hint">${ic(ico)}<span>${text}</span></div>`;
+const file=()=>`<div class="file flex"><span class="fileicon">${ic(person().i)}</span><div><strong>${person().title}</strong><small>${person().meta}</small></div>${button('range','查看范围','quiet')}</div>`;
+const status=()=>s.revoked?'已撤销':s.expired?'已过期':!s.online&&!s.cloud?'等待电脑上线':s.live?'分享中':'发布前预览';
+function create(){
+ let service=s.type===2;
+ return `<div class="pad">${step(1,'选择分享内容')}<div class="switch" role="group" aria-label="内容类型">${data.map((o,i)=>button('type'+i,o.kind,'',o.i,`aria-pressed="${i===s.type}"`)).join('')}</div>${file()}</div>
+ <div class="pad">${step(2,'选择访问方式')}${service?`<div class="warn">后端仅限私网体验。访客可访问演示服务的整个端口，包含可能修改数据的接口。请使用独立演示环境。</div>`:`<div class="modes">${[false,true].map(c=>button(c?'cloud':'local',`<span class="dot"></span>${c?'托管副本':'电脑直连'}<small>${c?'关机后仍可访问':'同一私网，电脑需在线'}</small>`,'',c?'cloud':'pc',`aria-pressed="${s.cloud===c}"`)).join('')}</div>${hint(s.cloud?'将选中的内容复制到分享站。对方用浏览器即可打开。':'仅限可互访的局域网或 Tailscale。文件保留在你的电脑。')}`}
+ <div class="pair">${field('life','有效期',['15 分钟','1 小时','1 天','7 天','长期有效'])}${field('limit','访客名额',['1 个浏览器','5 个浏览器','不限'])}</div></div>
+ <div class="pad">${step(3,'设置访客权限')}${service?'':flag('zip',s.type?'允许下载和保存文件':'允许下载和保存项目包',s.type?'可以保留一份独立副本':'只含运行资源，不含开发目录')}${!s.type?flag('source','额外提供源码包','独立列出源码范围与许可证，默认关闭'):''}
+ ${flag('pin','需要访问密码',service?'后端访问必须输入密码':'建议通过其他渠道告诉对方密码',service?'disabled':'')}
+ ${!service&&s.cloud?flag('follow','允许订阅后续版本','发布新版后通知订阅者，旧副本保留'):''}
+ ${button('confirm','检查并生成示例链接','primary wide','go')}</div>`
+}
+function manager(){
+ const blocked=s.revoked||s.expired;
+ return `<div class="pad"><div class="flex between"><h2>我的分享</h2><span class="tag">${status()}</span></div>${file()}
+ <div class="clip">${s.cloud?'share.example':'private.example'}/s/forest-0${s.type+1}</div>
+ <small>示例网址，仅本页有效。${s.pin?'模拟密码为 74295180。':''}</small>
+ <div class="line"></div>${row('访问方式',s.cloud?'托管副本':'电脑直连 · 私网')}${row('有效期',s.life)}${row('访客上限',s.limit)}${row('提供内容',s.type===2?'仅体验':(s.zip?'可下载副本':'仅浏览')+(s.source?' + 附源码':''))}
+ ${s.type===2?'':row('分享版本','v'+ver(s.ver))}
+ </div><div class="pad"><h3>模拟使用场景</h3>
+ ${flag('online','分享者的电脑在线',s.cloud?'试试关机，访问托管副本不受影响':'直连时电脑关机会中断访问',blocked?'disabled':'')}
+ ${!blocked&&s.cloud&&s.follow?`<div class="line"></div><p>${s.sub?'访客已订阅。试着发布新版，看看对方收到什么。':'请先在访客视图订阅，观察版本更新。'}</p>${button('release','发布 v'+ver(s.ver+1)+' 到同一链接','soft wide','go',s.online?'':'disabled')}`:''}
+ ${!blocked?`<div class="twobtn">${button('expire','模拟到期','soft')}${button('revoke','撤销链接','danger')}</div>`:`<div class="warn">旧链接已停止访问。对方已经保存的副本仍然保留。</div>`}
+ ${button('restart','重新创建分享','wide')}</div>`
+}
+function art(){
+ const content=s.type===0?Array.from({length:23},(_,i)=>{const h=[12,23,41,32,52,103,79,50,27,60,98,145,116,57,81,39,17,36,68,42,26,11,5][i];return `<rect x="${i*10+9}" y="${115-h/2}" width="5" height="${h}" rx="2.5" fill="${i%5===1?'#ffd58a':'#68e1bc'}"/>`}).join(''):s.type===1?'<g transform="rotate(-12 130 110)"><rect fill="#b3c9ef" x="72" y="50" width="110" height="128" rx="13"/><path d="M89 145l25-38 24 24 17-34 18 48z" fill="#385178"/><circle cx="105" cy="81" r="10" fill="#fff3c2"/></g>':Array.from({length:6},(_,i)=>`<rect fill="${i%2?'#bbacec':'#ddc7ff'}" x="${65+22*i}" y="${142-i*14}" width="13" height="${22+i*14}" rx="4"/>`).join('');
+ return `<svg class="art" viewBox="0 0 240 230" aria-hidden="true"><g fill="none" stroke="#ffffff23">${[65,88,114].map(r=>`<circle cx="133" cy="115" r="${r}"/>`).join('')}</g>${content}</svg>`
+}
+function visitor(){
+ const p=person(),saved=s.saved?`<div class="ok">已保存独立副本 v${ver(s.saved)}${s.modified?' · 含本地修改':''}。${s.archived?'更新前的版本也已保留。':''}</div>`:'';
+ if(s.revoked||s.expired||(!s.online&&!s.cloud))return `<div class="pad"><h2>${status()}</h2><p class="status">${s.revoked||s.expired?'此链接已停止提供内容。已保存的文件不会被远程删除。':'这份内容保存在分享者的电脑上。请等对方重新上线。'}</p>${saved}</div>`;
+ if(s.pin&&!s.unlocked)return `<form class="pad" id="unlock"><span class="fileicon">${ic('lock')}</span><h2 style="margin:14px 0">受密码保护的分享</h2><label class="field">访问密码<input class="pass" id="pass" type="password" maxlength="24" autocomplete="off" aria-describedby="err" placeholder="示例密码 74295180" required></label><div role="alert" id="err"></div><button type="submit" class="primary wide">验证并查看</button></form>`;
+ return `<div class="cover ${s.type===1?'f':s.type===2?'s':''}">${art()}<span class="tag">${p.kind}${s.type===2?'':' · v'+ver(s.ver)}</span><div><h2>${p.title}</h2><p>${p.by} 分享　·　${p.meta}</p></div></div>
+ <div class="pad">${s.alert?`<div class="ok status">消息中心 · 有新版本 v${ver(s.ver)}，已保留你的本地版本。</div>`:''}
+ <p class="bio">${p.desc}</p><div class="line"></div>${row('访问条件',s.cloud?(s.pin?'需要链接和访问密码':'有链接即可用浏览器访问'):'需接入同一可信私网')}${row('有效期',s.life)}${s.type===2?'':row('文件权限',(s.zip?'可下载和保存':'仅在线查看')+(s.source?' · 含源码':''))}
+ ${s.type===2?`<div class="warn">请只使用虚构演示数据，不要输入个人信息。</div>`:''}
+ ${button('open',s.type===1?'查看文件':'在线体验','primary wide',s.type===1?'folder':'play')}
+ ${s.zip?`<div class="twobtn">${button('save',s.saved&&s.saved<s.ver?'查看更新':s.saved?'已保存':'存到我的栖台','soft','save',s.saved===s.ver?'disabled':'')}${button('download','下载 ZIP','soft','down')}</div>`:''}
+ ${s.source?button('code','查看源码包 · MIT','soft wide','folder'):''}
+ ${s.cloud&&s.follow?button('subscribe',s.sub?'已订阅 · 取消订阅':'订阅版本更新','wide',s.sub?'check':'bell'):''}
+ ${saved}${s.saved&&!s.modified?button('edit','模拟修改本地副本','quiet full'):''}
+ ${!s.zip&&s.type===0?hint('未开放打包下载。浏览器加载的网页资源仍可能被保存。'):''}
+ </div>`
+}
+function show(){
+ $('heading').textContent=s.live?'管理分享':'创建分享';
+ $('lead').textContent=s.live?'试着关机、发布新版或撤销链接，查看对方会发生什么变化。':'先选择要交付的内容，再看看对方会收到什么。';
+ $('owner').innerHTML=s.live?manager():create();
+ $('visitorTitle').innerHTML=ic('eye')+' 访客视图';
+ $('phase').textContent=status();
+ $('guest').innerHTML=visitor();
+ $('help').textContent=s.live?'演示中的下载、订阅和保存都只影响当前页面。':'可先体验对方的操作。生成示例链接后可以模拟关机、到期和撤销。'
+}
+const modal=$('modal');
+function pop(title,body,buttons=''){
+ modal.innerHTML=`<div class="pad"><div class="flex between"><h2 id="dialogTitle">${title}</h2>${button('close','','close','x','aria-label="关闭"')}</div>${body}${buttons||button('close','知道了','primary wide')}</div>`;
+ if(!modal.open)modal.showModal();
+}
+function details(){
+ return person().list.map(t=>row(t,'包含')).join('')+(s.source?row('src/、README、LICENSE','单独的源码包'):'')+
+ `<p>排除范围包括${s.source?'学习进度、账号设置、私钥和 .env':person().excluded}。</p>`
+}
+function draw(focus=''){
+ const target=focus||document.activeElement?.dataset?.toggle;
+ show();
+ if(target)document.querySelector(`[data-toggle="${target}"],[data-op="${target}"],[data-field="${target}"]`)?.focus({preventScroll:true})
+}
+function start(){s=init();show();window.scrollTo(0,0)}
+function goGuest(){ $('preview').scrollIntoView({block:'start'});$('preview').focus({preventScroll:true})}
+$('reset').onclick=start;$('jump').onclick=goGuest;
+document.addEventListener('submit',e=>{
+ e.preventDefault();
+ if(e.target.id!=='unlock')return;
+ if($('pass').value!=='74295180'){$('err').textContent='密码不正确，请重新输入示例密码。';$('pass').focus();return}
+ s.unlocked=true;show();$('preview').focus({preventScroll:true})
+});
+document.addEventListener('change',e=>{
+ let t=e.target,key=t.dataset.toggle||t.dataset.field;if(!key)return;
+ s[key]=t.dataset.toggle?t.checked:t.value;
+ if(key==='pin')s.unlocked=false;
+ if(key==='follow'&&!s.follow)s.sub=false;
+ if(key==='zip'&&!s.zip){s.saved=0;s.modified=false}
+ draw(key)
+});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-op]');if(!b)return;
+ const k=b.dataset.op;
+ if(k==='close'){modal.close();return}
+ if(k.startsWith('type')){s=init(Number(k.slice(4)));draw(k);return}
+ if(k==='local'||k==='cloud'){s.cloud=k==='cloud';s.sub=false;draw(k);return}
+ if(k==='range')return pop('分享范围',details()+`<div class="warn">正式发布前需逐项检查，自动筛查无法识别所有敏感内容。</div>`);
+ if(k==='confirm')return pop('核对这次分享',row('内容',person().title)+row('位置',s.cloud?'托管副本 · 复制到分享站':'电脑直连 · 私网')+row('访问',s.life+' · '+s.limit)+row('保护',s.pin?'需要密码':s.cloud?'持有链接即可访问':'私网内持有链接可访问')+details()+`<div class="warn">${s.type===2?'访客将能够访问此演示端口的全部接口。':s.source?'确认你有权分发这份示例源码和依赖。源码与运行包单独交付。':'关掉 ZIP 下载也无法阻止对方复制浏览器已加载的内容。'}</div>`,button('publish','确认生成示例链接','primary wide'));
+ if(k==='publish'){modal.close();s.live=true;s.unlocked=false;s.sub=false;s.saved=0;s.modified=false;show();window.scrollTo(0,0);return}
+ if(k==='restart'){start();return}
+ if(k==='revoke')return pop('撤销此分享？','<p>立即停止新的访问和更新。对方已经保存的内容不受影响。</p>',`<div class="twobtn">${button('close','取消','soft')}${button('kill','确认撤销','danger')}</div>`);
+ if(k==='kill'){s.revoked=true;modal.close()}
+ if(k==='expire')s.expired=true;
+ if(k==='release')return pop('发布新版本',`<p>${s.type===0?'修改 1 个练习页面，新增 1 段音频。':'更新浅色方案.png。'}访客将通过同一链接看到 v${ver(s.ver+1)}。已保存的副本不会被覆盖。</p>`,button('released','发布并通知订阅者','primary wide'));
+ if(k==='released'){modal.close();s.ver++;s.alert=s.sub}
+ if(k==='open'){
+  if(s.type===1)return pop('文件清单',person().list.map((t,i)=>button('f'+i,t,'soft wide','eye')).join('')+'<p>选择文件预览。此处展示模拟内容。</p>');
+  if(s.type===2)return pop('数据看板 · 模拟体验',row('本周新增','16 条')+row('处理完成','12 条')+'<p>使用隔离的演示数据。原型没有访问任何真实后端。</p>');
+  return pop('口语随身练 · 体验','<p>第 1 题　·　日常礼貌用语</p><div class="big">谢谢</div><small>Thank you</small><p>乘客下车时对司机说这句话，是什么意思？</p>',button('right','谢谢','soft wide')+button('wrong','早上好','soft wide'))
+ }
+ if(k==='right'||k==='wrong')return pop(k==='right'?'答对了':'再记一次','<p>这里的“谢谢”表示感谢别人提供的帮助。</p>',button('close','返回分享页','primary wide'));
+ if(/^f\d$/.test(k))return pop(person().list[+k[1]],k==='f0'?'<p>包含日间和夜间两套颜色示例，仅用于界面演示。</p>':`<div class="flex" style="padding:32px;background:${k==='f1'?'#f3f7f5':'#1c2925'}"><div style="background:#24ba98;height:64px;width:60%;border-radius:12px"></div><div style="background:#e8c66e;height:64px;width:40%;border-radius:12px"></div></div>`,button('open','返回文件清单','soft wide'));
+ if(k==='code')return pop('源码包 · 示例 MIT 许可',row('内容','src/、README、LICENSE')+row('体积','196 KB')+'<p>独立保存源码，不包含生产配置。接收方需要自己检查依赖与运行环境。</p>',button('download','模拟下载源码包','primary wide','down'));
+ if(k==='download')return pop('已模拟下载','<p>实际下载后，你可以保留这份文件。分享者撤销链接无法收回已保存的内容。原型未写入任何文件。</p>');
+ if(k==='subscribe'){s.sub=!s.sub;s.alert=false;draw('subscribe');return}
+ if(k==='edit'){s.modified=true;draw();return}
+ if(k==='save')return pop(s.saved?'收到新版':'存到我的栖台',row('目标','我的栖台 / 收到的分享')+row('内容',person().title+' v'+ver(s.ver))+`<p>${s.modified?'发现本地修改，将另存为新副本，保留你的改动。':s.saved?'更新前会保留旧版本。':'保存独立副本，导入时不会自动执行代码。'}${s.sub?' 你已订阅更新。':''}</p>`,button('saved',s.modified?'另存一份':'确认保存','primary wide'));
+ if(k==='saved'){modal.close();s.archived=!!s.saved;s.saved=s.ver;s.alert=false;s.modified=false}
+ draw(k);
+ if(['released','expire','kill'].includes(k)&&matchMedia('(max-width:860px)').matches)goGuest()
+});
+show();
+</script></body></html>

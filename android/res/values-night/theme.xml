@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="SystemTheme" parent="android:style/Theme.Material.NoActionBar"/>
+    <color name="surface">#141A1A</color>
+    <color name="accent">#7FE0C5</color>
+    <bool name="dark_icons">false</bool>
+</resources>

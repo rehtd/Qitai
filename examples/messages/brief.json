@@ -1,0 +1,7 @@
+{
+  "title": "今日技术动态",
+  "format": "markdown",
+  "summary": "两条值得关注的进展",
+  "externalId": "sample:issue:001",
+  "content": "## 阅读清单\n- 新版部署流程已支持回滚\n- 离线阅读支持书签\n\n[查看说明](https://example.org/)"
+}

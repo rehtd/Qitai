@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="theme-color" content="#f2f6f3">
+  <title>栖台分享</title>
+  <link rel="stylesheet" href="/gate.css">
+  <script defer src="/gate.js"></script>
+</head>
+<body>
+<header>
+  <svg width="33" height="33" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+    <rect width="36" height="36" rx="11" fill="#086858"/>
+    <path d="M8 17 18 9l10 8M12 18v8h12v-8M18 15v7m-3-3 3 3 3-3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <strong>栖台分享</strong><small id="station"></small>
+</header>
+<main>
+  <p id="notice" class="error" role="alert" hidden></p>
+  <section id="access" hidden>
+    <span class="tag">访客访问</span>
+    <h1>打开分享</h1>
+    <p>验证后可以查看内容与使用权限。无需注册或配对设备。</p>
+    <form id="login" autocomplete="off">
+      <label for="password">访问密码 <small>对方未设置时留空</small></label>
+      <input type="password" id="password" maxlength="64" autocomplete="off">
+      <button class="primary" type="submit">验证并打开</button>
+      <small>打开可能占用一个访问名额。请勿在此输入账号密码或电脑配对码。</small>
+    </form>
+    <p id="help" hidden>此处是独立分享站。请使用分享者发送的完整链接进入。</p>
+  </section>
+  <article id="delivery" hidden>
+    <section>
+      <span id="kind" class="tag"></span>
+      <h1 id="title"></h1>
+      <p id="author"></p>
+      <p id="description"></p>
+      <dl id="detail"></dl>
+      <div class="actions" id="actions"></div>
+      <p class="hint" id="limit"></p>
+      <details id="receive">
+        <summary>在栖台中收藏或接收</summary>
+        <p id="rights"></p>
+        <p>将原链接粘贴到栖台的「我收到的」，安卓也能用系统分享菜单打开。只向可信的人转发。</p>
+        <div class="actions" id="receivers"></div>
+        <input id="transfer" readonly aria-label="完整分享链接" hidden>
+      </details>
+    </section>
+    <section>
+      <div class="row"><h2>文件清单</h2><small id="count"></small></div>
+      <input id="search" type="search" aria-label="搜索文件" placeholder="搜索文件名称或目录" hidden>
+      <ul id="list"></ul>
+      <button id="more" type="button" hidden>显示更多文件</button>
+    </section>
+  </article>
+  <noscript>请启用 JavaScript 后再打开链接。</noscript>
+</main>
+<footer>
+  <span>作者名称由分享者填写。请先核对来源，只打开可信内容。</span>
+  <button id="report" type="button" hidden>举报分享</button>
+</footer>
+<dialog id="viewer" aria-labelledby="preview-name">
+  <div class="row"><strong id="preview-name"></strong><button id="close" type="button">关闭</button></div>
+  <div id="media"></div>
+</dialog>
+</body>
+</html>

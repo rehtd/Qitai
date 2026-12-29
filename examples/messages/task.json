@@ -1,0 +1,10 @@
+{
+  "title": "复核今日数据",
+  "format": "task",
+  "summary": "每日例行检查",
+  "content": "确认最新批次的记录数量及异常条目，再标为完成。",
+  "actions": [
+    {"action": "done", "label": "已复核"},
+    {"action": "snooze", "label": "稍后提醒"}
+  ]
+}

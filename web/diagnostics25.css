@@ -1,0 +1,11 @@
+/* Local-only troubleshooting sheet. */
+#support-panel .field:first-child{margin-top:0}
+#support-panel select{max-width:100%}
+#support-advice{padding:15px 16px;border-radius:14px;background:var(--tint);overflow-wrap:anywhere}
+#support-advice strong{color:var(--accent)}
+#support-advice .hint{margin-top:5px;color:var(--ink)}
+#support-advice button{background:var(--panel);color:var(--accent);margin-top:12px}
+#support-report{font-size:.84rem;line-height:1.75;background:var(--soft);resize:vertical;overflow-wrap:anywhere}
+#support-panel .footer{flex-wrap:wrap}
+#support-panel .footer button{flex:1 1 100px}
+#support-status:not(:empty){margin-top:10px;color:var(--accent)}

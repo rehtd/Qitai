@@ -1,0 +1,71 @@
+/* Local share manager. Keep the navigation and dialogs consistent with the project library. */
+.x-home,.x-body{min-width:0;overflow-wrap:anywhere}
+.x-home{display:grid;gap:18px}
+.x-head,.x-actions,.x-tabs,.x-intro,.x-version{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.x-head,.x-intro{justify-content:space-between}
+.x-head h1{font-size:1.4rem}
+.x-home button,.x-body button,.x-body summary{min-height:44px}
+.x-tabs{gap:4px;border-bottom:1px solid var(--line);padding-bottom:9px}
+.x-tabs button{padding-inline:12px;color:var(--dim)}
+.x-tabs button[aria-pressed="true"]{color:var(--accent);background:var(--tint);font-weight:650}
+.x-tabs .quiet{margin-left:auto}
+.x-tabs small{font-variant-numeric:tabular-nums}
+.x-list{border-radius:17px;background:var(--panel);border:1px solid var(--line);padding:0 19px;box-shadow:var(--shadow)}
+.x-row{width:100%;text-align:left;justify-content:flex-start;padding:18px 0;gap:15px;border-radius:0}
+.x-row+.x-row{border-top:1px solid var(--line)}
+.x-symbol{display:grid;place-items:center;flex-shrink:0;border-radius:14px;width:46px;height:46px;background:var(--tint);color:var(--accent)}
+.x-row>span:nth-child(2){min-width:0;flex:1}
+.x-row>svg{color:var(--quiet)}
+.x-row strong{font-size:1rem;font-weight:620}
+.x-row small{font-size:.85rem;display:block;color:var(--dim);margin-top:4px;font-weight:400}
+.x-tag,.x-step{font-weight:600;color:var(--accent);font-size:.84rem}
+.x-tag{background:var(--soft);border-radius:8px;padding:4px 9px;flex-shrink:0}
+.x-intro{font-size:.87rem;line-height:1.7;color:var(--dim)}
+.x-intro span,.x-intro strong,.x-version span{flex:1;min-width:100px}
+.x-empty{text-align:center;display:grid;justify-items:center;gap:12px;padding:clamp(42px,9vh,100px) 8px}
+.x-empty svg{color:var(--accent);margin-bottom:6px}
+.x-empty h2{font-size:1.1rem}
+.x-empty .hint{max-width:370px;font-size:.93rem}
+.x-modal{width:min(594px,calc(100% - 30px))}
+.x-modal .footer{flex-wrap:wrap}
+.x-modal .dialog-body{min-width:0}
+.x-body .hint,.x-step{margin-bottom:12px}
+.x-body .x-actions{margin:12px 0 0}
+.x-warn{color:#885208;background:#fff6e6;padding:12px 14px;border-radius:12px;font-size:.88rem;line-height:1.65;margin:10px 0}
+.x-detail{display:grid;grid-template-columns:auto minmax(0,1fr);font-size:.89rem;gap:9px 16px;line-height:1.6;border-bottom:1px solid var(--line);padding-bottom:14px}
+.x-detail dt{color:var(--dim)}
+.x-detail dd{margin:0;white-space:pre-wrap}
+.x-pair{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.x-pair .field{margin:10px 0}
+.x-body textarea{resize:vertical}
+.x-body .x-danger{color:var(--danger)}
+.x-body summary{padding:11px 0;font-size:.92rem;color:var(--accent)}
+.x-body details{margin:9px 0;border-block-start:1px solid var(--line)}
+.x-files,.x-paths,.x-drop{background:var(--soft);border:1px solid var(--line);border-radius:13px;padding:2px 12px}
+.x-files,.x-paths{max-height:235px;overflow:auto;overscroll-behavior:contain}
+.x-paths{font-size:.9rem;line-height:1.9;white-space:pre-wrap;padding:10px}
+.x-files>div,.x-files .check{display:flex;gap:10px;font-size:.88rem;align-items:center;border-bottom:1px solid var(--line);padding:11px 0}
+.x-files .check[hidden]{display:none}
+.x-files>:last-child{border:0}
+.x-files span{flex:1;min-width:0}
+.x-files small,.x-version small,.x-intro small{font-size:.82rem;color:var(--dim)}
+.x-drop{border:1px dashed var(--quiet);padding:16px;background:var(--bg)}
+.x-drop .hint{margin:10px 0 0}
+.x-version{gap:6px;font-size:.88rem;padding-block:6px}
+#x-progress{display:grid;gap:6px;background:var(--tint);margin-top:14px;padding:13px;border-radius:11px;color:var(--accent)}
+#x-progress progress{width:100%;accent-color:var(--accent)}
+#x-qr{width:min(100%,240px);height:auto;margin:16px auto;display:block;image-rendering:pixelated}
+@media(hover:hover){.x-row:hover strong,.x-body button.quiet:hover{color:var(--accent)}.x-danger:hover{background:#fff1f0}}
+@media(max-width:610px){
+  .x-home{gap:12px}.x-head{align-items:flex-start}.x-head h1{width:100%;font-size:1.18rem}
+  .x-head .x-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .x-tabs{gap:3px}.x-tabs button{font-size:.84rem;padding-inline:8px;gap:4px}
+  .x-tabs .quiet{font-size:0;gap:0;min-width:44px}.x-tabs small{display:none}
+  .x-list{padding-inline:12px}.x-row{gap:8px;padding:14px 0}.x-row>svg{display:none}
+  .x-symbol{width:36px;height:36px;border-radius:10px}.x-tag{padding:4px;font-size:.77rem}
+  .x-row small{font-size:.8rem}.x-row strong{font-size:.92rem}
+  .x-pair{display:block}.x-version{gap:3px}.x-version span{flex-basis:100%}
+  .x-intro span{flex-basis:100%}.x-body .x-actions{gap:7px}
+  .x-body button{padding-inline:10px}.x-modal .footer button{flex:1}
+}
+@media(prefers-reduced-motion:reduce){.x-modal[open]{animation:none}.x-home button,.x-body button{transition:none}}

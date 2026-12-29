@@ -1,0 +1,13 @@
+{
+  "name": "栖台 · 我的项目",
+  "short_name": "栖台",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8f9fa",
+  "theme_color": "#f8f9fa",
+  "icons": [
+    {"src":"/icon.svg","type":"image/svg+xml","sizes":"any"},
+    {"src":"/apple.png","type":"image/png","sizes":"512x512"}
+  ]
+}

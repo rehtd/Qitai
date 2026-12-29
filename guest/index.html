@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f8f6">
+  <title>项目邀请 · 栖台</title>
+  <link rel="stylesheet" href="/_qitai/gate.css">
+  <script src="/_qitai/gate.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+      <rect width="40" height="40" rx="13" fill="#087866"/>
+      <path d="M9 19 20 9l11 10M13 18v10h14V18M20 29V18" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>栖台<span>项目邀请</span></header>
+    <section>
+      <h1 id="name">正在检查邀请…</h1>
+      <p id="context">仅限分享者指定的项目</p>
+      <form id="gate" hidden>
+        <label hidden>访问密码<input name="password" type="password" placeholder="请输入分享者提供的密码" maxlength="64" autocomplete="off"></label>
+        <div class="actions">
+          <button type="submit">打开项目</button>
+          <button type="submit" id="download" hidden>下载 ZIP</button>
+        </div>
+      </form>
+      <p id="error" role="alert" hidden></p>
+    </section>
+    <footer>仅打开你信任的项目。无需安装栖台或配对设备。</footer>
+  </main>
+</body>
+</html>

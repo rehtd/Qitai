@@ -1,0 +1,12 @@
+{
+  "name": "随手计数",
+  "version": "1.0.0",
+  "description": "试试在手机和电脑上加一、减一与清零",
+  "category": "示例",
+  "icon": "chart",
+  "color": "teal",
+  "runtime": {
+    "type": "static",
+    "entry": "public"
+  }
+}

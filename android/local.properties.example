@@ -1,0 +1,6 @@
+# Copy this file to android/local.properties and uncomment only the paths you need.
+# UTF-8, one path per line, no quotes. Relative paths start in android/.
+# sdk.dir=~/Android/Sdk
+# java.home=~/tools/jdk-21
+# studio.dir=~/android-studio
+# org.json.jar=~/tools/json.jar

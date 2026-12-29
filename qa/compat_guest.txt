@@ -1,0 +1,36 @@
+#!/bin/sh
+# Booted entirely from verified Alpine media. All files here are VM RAM.
+set -e
+export PATH=/opt/sample/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ip link set lo up
+ip link set eth0 up
+ip addr add 10.0.2.15/24 dev eth0
+ip address show eth0
+ip route
+mountpoint -q /sys/fs/cgroup || mount -t cgroup2 none /sys/fs/cgroup
+cat /proc/cgroups
+mkdir -p /var/lib/docker
+dockerd --host unix:///run/docker.sock --storage-driver=vfs --iptables=false --ip6tables=false --ip-forward=false --ip-masq=false --bridge=none --feature containerd-snapshotter=false >/tmp/engine.log 2>&1 &
+pid=$!
+for i in $(seq 1 60);do
+ if [ -S /run/docker.sock ]; then break;fi
+ kill -0 "$pid" || { tail -n 20 /tmp/engine.log; exit 2; }
+ sleep 1
+done
+docker version --format '{{.Server.Version}}' || { tail -n 20 /tmp/engine.log; exit 2; }
+docker load -i /opt/sample/memos.tar || { tail -n 20 /tmp/engine.log; exit 3; }
+image=neosmemo/memos:26.11.3
+digest="$(docker image inspect "$image" --format '{{.Id}}')"
+echo "GUEST_IMAGE=$digest"
+test "$digest" = sha256:a950c1e80f4f9df9baf7f65a21590b076bab594045b588e2b92aea8e155a3eb3
+# 'host' names only this isolated VM. It has no guest route to any external network.
+docker run --name sample --pull=never --network host --detach --read-only \
+ --user 10001:10001 --cap-drop ALL --security-opt no-new-privileges=true \
+ --tmpfs /var/opt/memos:rw,nosuid,nodev,noexec,uid=10001,gid=10001,mode=0700,size=64m \
+ --tmpfs /tmp:rw,nosuid,nodev,noexec,mode=1777,size=16m \
+ "$image" || { tail -n 12 /tmp/engine.log; exit 4; }
+sleep 2
+docker inspect --format 'Container={{.Id}} User={{.Config.User}} RootReadOnly={{.HostConfig.ReadonlyRootfs}} Privileged={{.HostConfig.Privileged}} Running={{.State.Running}}' sample
+docker ps --format '{{.Image}} {{.Status}}'
+docker logs --tail 8 sample
+echo SERVICE_STARTED

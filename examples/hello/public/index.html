@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>随手计数</title>
+  <style>
+    * { box-sizing: border-box }
+    body {
+      margin: 0; min-height: 100vh; min-height: 100svh; padding: 20px 14px;
+      display: grid; place-items: center; color: #183c34; background: #edf5f1;
+      font: 16px/1.5 system-ui, "Microsoft YaHei", sans-serif;
+    }
+    main {
+      width: min(100%, 402px); background: white; border: 1px solid #dce8e2;
+      text-align: center; padding: clamp(18px, 5vw, 32px); border-radius: 26px;
+      box-shadow: 0 14px 48px #173b3310;
+    }
+    header, .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 6px }
+    h1 { margin: 0; font-size: 20px }
+    .badge { background: #e3f4ee; color: #087561; font-size: 13px; padding: 4px 9px; border-radius: 8px }
+    output {
+      display: block; margin: 28px 0 30px; font-size: clamp(44px, 17vw, 88px);
+      font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.25;
+    }
+    .actions { display: grid; grid-template-columns: 1fr 2fr; gap: 12px }
+    button {
+      border: 0; border-radius: 13px; padding: 10px 12px; min-height: 44px; color: #09695e;
+      background: #e3f4ee; font: inherit; font-size: 15px; touch-action: manipulation;
+      cursor: pointer;
+    }
+    button:active { transform: scale(.97) }
+    button:focus-visible { outline: 3px solid #239982; outline-offset: 3px }
+    button:disabled { opacity: .45; cursor: default }
+    .actions button { min-height: 68px; font-size: 26px; font-weight: 600 }
+    #add { background: #087561; color: white }
+    .toolbar { padding: 8px 0 12px; border-bottom: 1px solid #dce8e2 }
+    .toolbar button { background: transparent; padding-inline: 4px }
+    #reset { color: #526660 }
+    p { margin: 16px 0 0; color: #506461; font-size: 14px; text-align: left; line-height: 1.65 }
+    #resolve button { margin-top: 10px }
+    #mine { color: white; background: #087561 }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>随手计数</h1><span class="badge">栖台示例</span></header>
+    <output id="value" aria-label="当前计数">0</output>
+    <div class="actions">
+      <button id="subtract" aria-label="减一" disabled>−1</button>
+      <button id="add" aria-label="加一">+1</button>
+    </div>
+    <div class="toolbar">
+      <button id="reset" disabled>清零</button>
+      <button id="sync">启用本页同步</button>
+    </div>
+    <p id="status" aria-live="polite">默认只在本页计数。想和手机同步？先在电脑项目的「⋯ → 跨设备进度」开启同步，再点「启用本页同步」。</p>
+    <div id="resolve" hidden>
+      <p>两边都有改动，请选择保留哪一份。</p>
+      <button id="remote">使用电脑记录</button>
+      <button id="mine">保留当前计数</button>
+    </div>
+  </main>
+  <script>
+    const value = document.querySelector('#value');
+    const subtract = document.querySelector('#subtract');
+    const add = document.querySelector('#add');
+    const reset = document.querySelector('#reset');
+    const sync = document.querySelector('#sync');
+    const statusText = document.querySelector('#status');
+    const resolve = document.querySelector('#resolve');
+    let api, latest, revision = 0, busy = false, dirty = false;
+    function update(count, changed = true) {
+      value.value = String(count);
+      subtract.disabled = reset.disabled = count === 0;
+      add.disabled = count === 99999;
+      if (changed && api) {
+        api.queue(revision, {count});
+        dirty = true;
+        if (resolve.hidden) save();
+      }
+    }
+    async function save() {
+      if (!api || busy) return;
+      busy = sync.disabled = true;
+      try {
+        do {
+          dirty = false;
+          const result = await api.flush();
+          latest = result;
+          if (result.conflict) {
+            statusText.textContent = '电脑计数为 ' + (result.values.count || 0) + '，本页记录仍保留。';
+            resolve.hidden = false;
+            return;
+          }
+          revision = result.revision;
+          if (dirty) api.queue(revision, {count:Number(value.value)});
+          else if (Number.isInteger(result.values.count)) update(result.values.count, false);
+          statusText.textContent = '已与电脑同步 · 第 ' + revision + ' 版';
+        } while (dirty);
+      } catch {
+        statusText.textContent = api.pending() ? '已在本机暂存。请确认电脑已开启跨设备进度，重新连接后重试。' : '请先在电脑端项目菜单打开跨设备进度。';
+      } finally {
+        sync.disabled = busy = false;
+      }
+    }
+    function enable() {
+      api = window.QitaiProgress;
+      if (!api) return;
+      sync.textContent = '立即同步';
+      const pending = api.pending();
+      if (pending) {
+        revision = pending.revision;
+        update(pending.values.count, false);
+      } else if (Number(value.value)) {
+        // Keep counts made before opting in. An existing remote value prompts a choice.
+        api.queue(0, {count:Number(value.value)});
+      }
+      localStorage.setItem('counter.sync', '1');
+      save();
+    }
+    sync.onclick = () => {
+      if (api) { save(); return; }
+      const sdk = document.createElement('script');
+      sdk.src = '/__qitai_sync.js';
+      sdk.onload = enable;
+      sdk.onerror = () => { statusText.textContent = '请从栖台项目库打开示例，访客不能使用同步。'; };
+      document.head.appendChild(sdk);
+    };
+    document.querySelector('#remote').onclick = () => {
+      api.discard();
+      resolve.hidden = true;
+      update(latest.values.count || 0, false);
+      revision = latest.revision;
+      save();
+    };
+    document.querySelector('#mine').onclick = () => {
+      resolve.hidden = true;
+      revision = latest.revision;
+      update(Number(value.value));
+    };
+    window.addEventListener('online', () => { if (resolve.hidden) save(); });
+    try {
+      if (localStorage.getItem('counter.sync') === '1') sync.click();
+    } catch {
+      sync.disabled = true;
+      statusText.textContent = '浏览器未允许本地存储。仍可在本页计数，关闭后不保存。';
+    }
+    add.onclick = () => update(Number(value.value) + 1);
+    subtract.onclick = () => update(Number(value.value) - 1);
+    reset.onclick = () => update(0);
+  </script>
+</body>
+</html>

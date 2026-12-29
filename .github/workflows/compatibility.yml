@@ -1,0 +1,42 @@
+name: Real project compatibility
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  examples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install test runner
+        run: |
+          python -m pip install -r qa/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Fetch reviewed samples
+        id: prepare
+        run: python -B -m qa.compat --prepare
+      - name: Run all independent cases
+        if: success() || failure() && steps.prepare.outcome == 'failure'
+        run: python -B -m qa --suite compat
+      - name: Save reports and synthetic screenshots only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compatibility-report
+          path: test-output/20*-*/**
+          if-no-files-found: warn
+          retention-days: 7
