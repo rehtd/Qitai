@@ -105,7 +105,9 @@ class PublicServiceTests(unittest.IsolatedAsyncioTestCase):
         app = web.Application()
         app.router.add_route("*", "/{path:.*}", route)
         server = TestServer(app)
-        await server.start_server()
+        # Match server.bind: the public proxy must inspect Content-Encoding
+        # before any optional decoder (such as Brotli) touches the body.
+        await server.start_server(auto_decompress=False)
         self.addAsyncCleanup(server.close)
         self.url = server.make_url
         return proxy
@@ -171,10 +173,13 @@ class PublicServiceTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(result.status, 200)
             async with self.client.post(self.url("/form"), data=b"a"*11, headers=headers) as result:
                 self.assertEqual(result.status, 413)
-            headers["Content-Encoding"] = "br"
-            async with self.client.post(self.url("/form"), data=b"", headers=headers) as result:
-                self.assertEqual(result.status, 415)
-        self.assertEqual(len(self.events), 2)
+            for coding in ("br", "gzip", "deflate"):
+                with self.subTest(coding=coding):
+                    headers["Content-Encoding"] = coding
+                    async with self.client.post(self.url("/form"), data=b"", headers=headers) as result:
+                        self.assertEqual(result.status, 415)
+                    # Only the initial HEAD probe and the first POST reached the app.
+                    self.assertEqual([event[0] for event in self.events], ["HEAD", "POST"])
 
     async def test_public_requires_https_and_the_approved_mode(self):
         await self.start()
