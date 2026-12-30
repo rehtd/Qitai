@@ -3,6 +3,7 @@ import asyncio
 from datetime import datetime
 import hashlib
 import json
+import tempfile
 import time
 import unittest
 from pathlib import Path
@@ -13,6 +14,18 @@ from test_hub import HubTests as _Fixture
 
 import inbox_sources
 from inbox import Inbox
+from manifest import regular
+
+
+def input_folder(test):
+    """Use a visible folder for files a user intentionally selects for sharing."""
+    # Windows TEMP can be inside hidden AppData. Leave the service data
+    # in its original sandbox and keep production source validation intact.
+    if all(regular(p, directory=True) for p in (test.base, *test.base.parents) if p.name):
+        return test.base
+    temp = tempfile.TemporaryDirectory(prefix="qitai-input-", dir=Path(__file__).resolve().parent)
+    test.addCleanup(temp.cleanup)
+    return Path(temp.name).resolve(strict=True)
 
 
 class InboxTests(unittest.IsolatedAsyncioTestCase):
@@ -86,12 +99,14 @@ class InboxTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_attachment_private_and_scoped(self):
         phone = await self.pair()
-        page = self.base / "插图.png"
+        page = input_folder(self) / "插图.png"
         page.write_bytes(b"local media")
         photo = dict(title="样例", format="image", attachments=[dict(path=str(page))])
         item = (await self.api("inbox/send", photo))["item"]
         other = (await self.api("inbox/send", {"title": "其他"}))["item"]
-        self.assertNotIn(str(self.base), json.dumps(item, ensure_ascii=False).replace("\\\\", "\\"))
+        serialized = json.dumps(item, ensure_ascii=False).replace("\\\\", "\\")
+        self.assertNotIn(str(self.base), serialized)
+        self.assertNotIn(str(page.parent), serialized)
         sha = hashlib.sha256(page.read_bytes()).hexdigest()
         self.assertEqual(item["attachments"][0]["sha256"], sha)
         page.unlink()
@@ -191,7 +206,7 @@ class SchedulerTests(unittest.IsolatedAsyncioTestCase):
         await self.api("inbox/schedule-run", self.key, status=404)
 
     async def test_file_source_failure_retries_then_recovers(self):
-        path = self.base / "周报.json"
+        path = input_folder(self) / "周报.json"
         path.write_text("{", encoding="utf8")
         box = await self.setup_schedule(kind="file", target=str(path))
         await box.tick(self.start)

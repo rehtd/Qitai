@@ -44,7 +44,8 @@ class MobileTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        folder = Path(tmp.name)
+        # Windows may supply an 8.3 TEMP alias. Keep the APK path canonical.
+        folder = Path(tmp.name).resolve(strict=True)
         self.web = folder / "web"
         for name in WEB_FILES:
             target = self.web / name

@@ -219,7 +219,8 @@ def fake(root):
 
 def exercise(source=None):
     with tempfile.TemporaryDirectory(prefix="Qitai 安装测试 ") as temp:
-        c = Check(Path(temp))
+        # .NET expands Windows short names during containment checks.
+        c = Check(Path(temp).resolve(strict=True))
         current, older = c.root / "installer.exe", c.root / "previous.exe"
         fixture = fake(c.root)
         build(fixture, older, qa=True, release="0.0.1")
