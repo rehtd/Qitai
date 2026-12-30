@@ -2,6 +2,10 @@
 
 **自己做的工具，手机随手用。**
 
+[两分钟上手 · 官网高清播放与章节](https://rehtd.github.io/Qitai/#video)　·　下方视频可直接播放，点扬声器开启旁白。
+
+https://github.com/user-attachments/assets/634405e7-1866-4c2f-bffd-14a61b727715
+
 [官网与交互演示](https://rehtd.github.io/Qitai/) · [V2.5.0 公开测试版](https://github.com/rehtd/Qitai/releases/tag/v2.5.0) · [快速上手](docs/v2.5.md) · [更新记录](CHANGELOG.md) · [问题与建议](https://github.com/rehtd/Qitai/issues/new/choose)
 
 [Windows 安装版](https://github.com/rehtd/Qitai/releases/download/v2.5.0/Qitai-Setup-x64.exe) · [Windows 免安装 ZIP](https://github.com/rehtd/Qitai/releases/download/v2.5.0/Qitai-Windows-x64.zip) · [安卓通用 APK](https://github.com/rehtd/Qitai/releases/download/v2.5.0/Qitai-Universal.apk) · [SHA-256](https://github.com/rehtd/Qitai/releases/download/v2.5.0/SHA256SUMS.txt)

@@ -9,11 +9,12 @@
   <link rel="icon" href="icon.svg">
   <link rel="stylesheet" href="site.css">
   <script src="demo.js" defer></script>
+  <script src="video.js" defer></script>
 </head>
 <body>
 <header><nav class="wrap" aria-label="主页导航">
   <a class="brand" href="./"><img width="34" height="34" src="icon.svg" alt="">栖台 <span>Qitai</span></a>
-  <a class="wide" href="#start">快速上手</a><a class="wide" href="#faq">常见问题</a>
+  <a class="wide" href="#video">看视频</a><a class="wide" href="#start">快速上手</a><a class="wide" href="#faq">常见问题</a>
   <a href="https://github.com/rehtd/Qitai">GitHub ↗</a><a href="#get" class="pill">下载</a>
 </nav></header>
 <main>
@@ -22,10 +23,50 @@
   <a class="edition" href="https://github.com/rehtd/Qitai/releases/tag/v2.5.0"><i></i> V2.5.0 公开测试版 <span>查看更新 ↗</span></a>
   <h1>自己做的工具，<br><em>手机随手用。</em></h1>
   <p>把用 AI 写的网页和电脑上的小工具放进栖台。手机配对一次，下次点开就用，省去反复找端口、复制网址。</p>
-  <div class="actions"><a class="pill large" href="#get">免费下载 <span>↓</span></a><a class="outline" href="#start">看看怎么用</a></div>
+  <div class="actions"><a class="pill large" href="#get">免费下载 <span>↓</span></a><a class="outline" href="#try">动手试用</a></div>
   <small>Windows x64　·　Android 8.0+　·　Apache-2.0 开源</small>
  </div>
- <div class="stage" aria-label="交互演示，可切换项目并在右侧手机模型中试用">
+ <div id="video" aria-label="栖台两分钟上手视频" role="region">
+  <div class="film">
+   <video id="promo" controls playsinline preload="none" width="1920" height="1080" poster="media/qitai-2.5-poster.webp" src="media/qitai-2.5-720p.mp4" aria-label="栖台 V2.5 两分钟上手，普通话旁白，中文字幕">
+    请用下方链接下载视频观看。
+   </video>
+   <button id="play" hidden aria-label="播放栖台两分钟上手视频"><span></span></button>
+  </div>
+  <div class="movie-tools">
+   <button id="chapters" hidden aria-expanded="false" aria-controls="timeline">视频章节</button>
+   <select id="quality" hidden aria-label="选择视频清晰度">
+    <option value="720p" data-file="media/qitai-2.5-720p.mp4">720p</option>
+    <option value="1080p" data-file="media/qitai-2.5-1080p.mp4">1080p</option>
+   </select>
+   <a id="save" download href="media/qitai-2.5-720p.mp4">下载视频 ↓</a>
+  </div>
+  <p id="play-error" hidden role="status">视频暂时无法播放，请切换清晰度、下载视频，或<a class="link" href="https://github.com/rehtd/Qitai#readme">在 GitHub 观看</a>。</p>
+  <div id="timeline" hidden>
+   <button data-at="0"><span>00:00</span>栖台能做什么</button>
+   <button data-at="18"><span>00:18</span>添加网页与端口</button>
+   <button data-at="31"><span>00:31</span>收藏与访问权限</button>
+   <button data-at="39"><span>00:39</span>扫码配对</button>
+   <button data-at="47"><span>00:47</span>离线与增量更新</button>
+   <button data-at="62"><span>01:02</span>出门访问电脑</button>
+   <button data-at="70"><span>01:10</span>简报与消息</button>
+   <button data-at="78"><span>01:18</span>好友体验链接</button>
+   <button data-at="92"><span>01:32</span>附近直传</button>
+   <button data-at="102"><span>01:42</span>诊断与更新</button>
+  </div>
+ </div>
+</section>
+<section class="intro" id="start"><div class="wrap walkthrough">
+ <div class="guide">
+ <p class="label">快速上手</p><h2>三步把工具带到手机上。</h2>
+ <div class="steps">
+  <article><span>01</span><h3>收进项目库</h3><p>打开电脑端，点「添加项目」。选一个 HTML 文件，或填正在运行的网页端口，例如 <code>5173</code>。还没有项目就试试「随手计数」。</p></article>
+  <article><span>02</span><h3>决定手机能看什么</h3><p>编辑项目，勾选「允许已配对的手机访问」。在同一可信 Wi-Fi 下点「连接手机」，用手机扫码并核对电脑指纹。</p></article>
+  <article><span>03</span><h3>以后，点开就用</h3><p>支持离线的静态网页，可从安卓 App 下载到本机，重连后增量更新。使用后端工具时，请让电脑和服务保持在线。</p></article>
+ </div>
+ <a class="link" href="https://github.com/rehtd/Qitai/blob/main/docs/v2.5.md">阅读完整使用指南 ↗</a>
+ </div>
+ <div id="try" class="stage" aria-label="交互演示，可切换项目并在右侧手机模型中试用">
   <div class="desktop">
    <div class="titlebar"><b></b><b></b><b></b> <span>栖台 · 我的项目</span></div>
    <div class="lib">
@@ -50,15 +91,6 @@
   </div>
   <p class="caption">交互演示 · 选个项目，在手机模型里试试</p>
  </div>
-</section>
-<section class="intro" id="start"><div class="wrap">
- <p class="label">快速上手</p><h2>从电脑到手机，走一遍就会。</h2>
- <div class="steps">
-  <article><span>01</span><h3>收进项目库</h3><p>打开电脑端，点「添加项目」。选一个 HTML 文件，或填正在运行的网页端口，例如 <code>5173</code>。还没有项目就试试「随手计数」。</p></article>
-  <article><span>02</span><h3>决定手机能看什么</h3><p>编辑项目，勾选「允许已配对的手机访问」。在同一可信 Wi-Fi 下点「连接手机」，用手机扫码并核对电脑指纹。</p></article>
-  <article><span>03</span><h3>以后，点开就用</h3><p>支持离线的静态网页，可从安卓 App 下载到本机，重连后增量更新。使用后端工具时，请让电脑和服务保持在线。</p></article>
- </div>
- <a class="link" href="https://github.com/rehtd/Qitai/blob/main/docs/v2.5.md">阅读完整使用指南 ↗</a>
 </div></section>
 <section class="wrap get" id="get">
  <div><p class="label">免费下载 · V2.5.0</p><h2>先从电脑开始。</h2>

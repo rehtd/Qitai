@@ -2,7 +2,9 @@
 
 V2.5 的浏览器计划包括空库添加示例、手机访问授权与撤销、候选端口、连接诊断与反馈、封面与隐私、发行渠道和官网交互演示。按需分别运行 `python -B tests/guide_smoke.py`、`python -B tests/discovery_smoke.py`、`python -B tests/support_smoke.py`、`python -B tests/first_session.py` 和 `python -B tests/site_smoke.py`。浏览器测试使用临时设备和数据，不需要个人 GitHub 账号。官网用例本地检查三个下载链接的版本和五个宽度下的交互，实际发布后还需检查公网下载和摘要。
 
-构建静态官网可运行 `python -B tools/build_site.py --out dist/site-preview`，用浏览器打开输出的 `index.html`。包含安卓发行方时加 `--feed` 指向[已导出的签名目录](../android/README.md)。构建器校验签名、内容和当前界面，输出独立白名单。只部署生成的站点文件，历次已发布的哈希包应保留，避免其他用户下载中断。
+构建静态官网可运行 `python -B tools/build_site.py --out dist/site-preview`，用浏览器打开输出的 `index.html`。包含安卓发行方时加 `--feed` 指向[已导出的签名目录](../android/README.md)。构建器校验签名、内容和当前界面，输出独立白名单。只部署生成的站点文件，历次已发布的哈希包应保留，避免其他用户下载中断。构建静态官网可运行 `python -B tools/build_site.py --out dist/site-preview`，用浏览器打开输出的 `index.html`。默认预览不带海报，点播放后从官网读取视频。发布时从 `gh-pages` 分支取出 `media/` 目录，用 `--media 路径` 打包海报和两档视频。构建器按文件名和 SHA-256 校验，只复制审核过的素材。更新成片时同步检查 `tools/build_site.py` 里的摘要、官网章节时间和 README 里的 GitHub 视频附件。
+
+包含安卓发行方时加 `--feed` 指向[已导出的签名目录](../android/README.md)。构建器校验签名、内容和当前界面，输出独立白名单。只部署生成的站点文件，历次已发布的哈希包应保留，避免其他用户下载中断。发布后在未登录的桌面与手机浏览器复测官网、README 的播放和拖动，确认官网可以切换清晰度、全屏和下载视频。
 
 在 Windows 上双击根目录的 [自动化测试中心.bat](../自动化测试中心.bat)。启动器会打开本机进度页，顺序运行各阶段，最后保留报告和录屏。运行中可以关闭浏览器，需保留命令窗口。再次双击会检测当前运行状态，避免同时启动两套测试。
 

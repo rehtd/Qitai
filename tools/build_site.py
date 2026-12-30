@@ -36,16 +36,49 @@ def verified_feed(path):
     return {digest + ".zip": bundle, "latest.json": raw}
 
 
-def build(output, feed=None):
+# The film lives on gh-pages, outside the source and application bundles.
+MEDIA = {
+    "qitai-2.5-720p.mp4": "3947ba671fdd8b987148cb6aaabcff56cad8c2a89295b9d88f40acaddd3dc439",
+    "qitai-2.5-1080p.mp4": "a6496a04943262d4c4d70dfc034f7292b982631ada7f180e05663b8407faa4a2",
+    "qitai-2.5-poster.webp": "e51b0e7a9b6c9fd96fed88eea32f6265032de09121b3671dd28b2037bf323c65",
+}
+
+
+def copy_media(source, target):
+    target.mkdir()
+    for name, digest in MEDIA.items():
+        path = source / name
+        if not path.is_file() or path.is_symlink():
+            raise ValueError(f"Missing or unexpected media file: {name}")
+        dest = target / name
+        shutil.copyfile(path, dest)
+        checksum = hashlib.sha256()
+        with dest.open("rb") as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                checksum.update(block)
+        if checksum.hexdigest() != digest:
+            dest.unlink()
+            raise ValueError(f"Media checksum mismatch: {name}")
+
+
+def build(output, feed=None, media=None):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     if any(output.iterdir()):
         raise ValueError("Choose a new empty output directory")
-    for name in ("site/index.html", "site/site.css", "site/demo.js", "web/icon.svg", "web/harbor.svg"):
+    for name in ("site/index.html", "site/site.css", "site/demo.js", "site/video.js", "web/icon.svg", "web/harbor.svg"):
         path = ROOT / name
         if not path.is_file() or path.resolve() != path:
             raise ValueError("Unexpected asset")
         shutil.copyfile(path, output / path.name)
+    if media is not None:
+        copy_media(Path(media), output / "media")
+    else:
+        # A source-only preview needs no network until someone plays the film.
+        index = output / "index.html"
+        html = index.read_text(encoding="utf8").replace(' poster="media/qitai-2.5-poster.webp"', '')
+        html = html.replace('="media/', '="https://rehtd.github.io/Qitai/media/')
+        index.write_text(html, encoding="utf8")
     (output / ".nojekyll").touch()
     if feed is not None:
         files = verified_feed(Path(feed))
@@ -58,5 +91,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--feed", type=Path)
+    parser.add_argument("--media", type=Path, help="Reviewed media directory from gh-pages")
     args = parser.parse_args()
-    build(args.out, args.feed)
+    build(args.out, args.feed, args.media)

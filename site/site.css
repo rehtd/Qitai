@@ -14,12 +14,12 @@ nav{height:84px;gap:34px;font-size:15px}
 .pill{background:var(--green);color:white}
 .pill:hover,#act:hover{background:#075548}
 a:not(.pill):hover,summary:hover{color:#0d9178}
-.hero{display:grid;grid-template-columns:45% 55%;align-items:center;min-height:620px;padding:76px 0 105px;gap:0}
+.hero{display:grid;grid-template-columns:40% 57%;align-items:center;min-height:600px;padding:62px 0 87px;gap:3%}
 .pitch{position:relative;z-index:1}
 .edition{font-size:14px;color:var(--green);width:max-content;gap:9px;font-weight:600}
 .edition i{width:8px;height:8px;background:#12a880;border-radius:50%;box-shadow:0 0 0 4px #d8f1e7}
 .edition span{margin-left:4px;font-weight:400}
-h1{font-size:clamp(43px,4.75vw,68px);letter-spacing:-.055em;line-height:1.23;margin:25px 0}
+h1{font-size:clamp(40px,4.5vw,64px);letter-spacing:-.055em;line-height:1.23;margin:25px 0}
 em{font-style:normal;color:var(--green)}
 .pitch p,.get p,.intro article p,details p{color:var(--muted);line-height:1.86}
 .pitch p,.get p{max-width:24em;font-size:18px}
@@ -28,6 +28,30 @@ em{font-style:normal;color:var(--green)}
 .large span{font-size:22px;margin-left:13px}
 .outline{border:1px solid #bacac1}
 small,.caption{font-size:13px;color:var(--muted)}
+/* The cover uses the film's own 16:9 frame. */
+#video{min-width:0;scroll-margin-top:24px;align-self:center}
+.film{position:relative;overflow:hidden;isolation:isolate;border-radius:18px;background:#092f32;box-shadow:0 22px 40px -20px #0a352e52}
+#promo{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;color:#fff}
+#promo:fullscreen{width:100%;height:100%;background:#000}
+#play{position:absolute;inset:0;width:100%;height:100%;background:linear-gradient(105deg,transparent 35%,#092a2d22 67%)}
+#play:focus-visible{outline-offset:-5px;outline-color:white;border-radius:inherit}
+#play span{position:absolute;top:50%;left:53%;transform:translate(-50%,-50%);width:12%;aspect-ratio:1;border-radius:50%;background:white;box-shadow:0 2px 18px #092f3266,0 0 0 5px #fff4}
+#play span:after{content:"";position:absolute;inset:29% 29% 29% 37%;background:var(--green);clip-path:polygon(0 0,100% 50%,0 100%)}
+#play:hover span{background:#c6ffe9}
+#promo:not([poster])+#play:after{content:"栖台 · 两分钟上手";position:absolute;bottom:10%;left:0;right:0;color:white}
+.movie-tools{display:flex;align-items:center;gap:18px;margin-top:10px;min-height:44px;font-size:14px;font-weight:600}
+.movie-tools>*{padding:10px 0;color:var(--green)}
+#chapters{margin-right:auto}
+#chapters:after{content:"";display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 3px 3px 10px}
+#chapters[aria-expanded=true]:after{transform:rotate(225deg);margin-bottom:0}
+#quality{font:inherit;background:transparent;color:var(--muted);border:0;cursor:pointer}
+#timeline:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+#timeline button{padding:12px 0;text-align:left;border-top:1px solid var(--line);font-size:14px}
+#timeline span{font-variant-numeric:tabular-nums;color:var(--green);margin-right:10px}
+#timeline button:hover,#chapters:hover{color:var(--green);text-decoration:underline}
+#play-error{font-size:14px;color:#81402b}
+.walkthrough{display:grid;grid-template-columns:42% 55%;gap:3%;align-items:center}
+#try{scroll-margin-block:16px}
 .stage{position:relative;isolation:isolate;height:510px;--shade:#087962;--tint:#dbf2e8;--lilac:#eae7fa}
 .stage[data-active=word]{--shade:#6847a6;--tint:#ebe7fb}
 .stage[data-active=timer]{--shade:#9c5929;--tint:#fcebd6}
@@ -61,10 +85,10 @@ output{display:block;margin:17px 0;font-size:44px;line-height:68px;font-variant-
 .intro{background:white;padding:85px 0}
 .label,.get p.label{font-size:15px;color:var(--green);font-weight:600;margin-bottom:13px}
 h2{font-size:clamp(27px,3vw,40px);line-height:1.35;letter-spacing:-.035em}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6%;margin:42px 0 30px}
-.steps article{border-top:1px solid var(--line);padding:20px 0}
-.steps span{font-family:ui-monospace,monospace;color:var(--green);font-size:19px}
-h3{font-size:22px;margin:11px 0}
+.steps{margin:24px 0 12px}
+.steps article{border-top:1px solid var(--line);padding:15px 0 15px 37px;position:relative}
+.steps span{position:absolute;left:0;top:15px;font-family:ui-monospace,monospace;color:var(--green);font-size:19px}
+h3{font-size:19px;margin:0 0 4px}
 .link{color:var(--green);font-weight:600;text-decoration:underline;text-underline-offset:5px}
 .get,.faq{display:grid;grid-template-columns:43% auto;gap:8%;padding:90px 0}
 .get p{font-size:16px;margin-top:18px}
@@ -83,6 +107,9 @@ details p{margin-bottom:22px}
 footer .wrap{padding:32px 0;gap:20px;flex-wrap:wrap;color:var(--muted);font-size:14px}
 footer strong{margin-right:auto}
 @media(max-width:1100px){
+ .large,.outline{padding-inline:17px}
+ .steps article p{font-size:15px}
+ .guide h2{font-size:26px}
  .picker small{display:none}
  .lib{padding-inline:22px}
  .picker{width:62%}
@@ -91,10 +118,15 @@ footer strong{margin-right:auto}
  .featured{background-position:106% bottom}
 }
 @media(max-width:850px){
- .hero{grid-template-columns:1fr;padding:42px 0 64px}
- .pitch,.stage{max-width:585px;margin:auto;width:100%}
+ .hero,.walkthrough{grid-template-columns:minmax(0,1fr);gap:26px}
+ .hero{padding:36px 0 52px;min-height:0}
+ #video,.guide{max-width:660px;width:100%;margin:auto}
+ .pitch{max-width:660px}
+ .guide h2{font-size:clamp(26px,6vw,35px)}
+ .pitch,.stage{margin:auto;width:100%}
+ .stage{max-width:585px}
  .pitch p{max-width:98%}
- .stage{margin-top:28px}
+ .movie-tools>*{min-height:44px}
  h1{font-size:clamp(38px,8.8vw,60px)}
  .steps,.faq,.get{grid-template-columns:1fr;gap:22px}
  .steps{gap:0;margin:26px 0}
@@ -107,6 +139,13 @@ footer strong{margin-right:auto}
 }
 @media(max-width:530px){
  .wrap{width:90%}
+ .hero{padding:23px 0 36px;gap:24px}
+ .film{border-radius:12px}
+ .movie-tools{margin-top:6px;gap:13px;font-size:13px}
+ #timeline:not([hidden]){grid-template-columns:1fr}
+ #timeline button{padding-left:4px}
+ h1{margin:16px 0}
+ .pitch p{line-height:1.7}
  .stage{height:436px}
  .desktop{top:28px;width:91%}
  .lib{padding:16px 10px 25px}
@@ -136,4 +175,7 @@ footer strong{margin-right:auto}
  .large,.outline{padding:0 12px}
  .pitch small{letter-spacing:-.06em}
  h1{font-size:35px}
+}
+@media(orientation:landscape) and (max-height:530px){
+ #video{max-width:152vh;scroll-margin-top:4px;margin-inline:auto}
 }
