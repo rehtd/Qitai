@@ -100,14 +100,33 @@ class Check:
         assert preserved.read_bytes() == marker
         print("PASS fresh install, both shortcuts, foreign folder, extra files, edited files, upgrade, downgrade denial")
 
-    def uninstall(self):
+    def check_foreign_shortcut(self, current):
+        # The first installation provides a genuine same-named .lnk to another target.
+        root = self.root / "另一个用户"
+        root.mkdir()
+        other = Check(root)
+        other.desktop.parent.mkdir()
+        original = self.desktop.read_bytes()
+        other.desktop.write_bytes(original)
+        other.run(current, "--desktop")
+        assert other.start.is_file() and other.desktop.read_bytes() == original
+        other.data.mkdir(parents=True)
+        (other.data / "owner.bin").write_bytes(os.urandom(24))
+        other.uninstall(foreign=original)
+        print("PASS same-name shortcut to another target preserved on install and removal")
+
+    def uninstall(self, *, foreign=None):
         files = {p: sha256(p.read_bytes()).digest() for p in self.data.rglob("*") if p.is_file()}
         self.run(self.app / "Uninstall.exe")
         for _ in range(300):
             if not (self.root / "registered.txt").exists() and not any((self.root / "Programs").iterdir()):
                 break
             time.sleep(.1)
-        assert not self.app.exists() and not self.start.exists() and not self.desktop.exists()
+        assert not self.app.exists() and not self.start.exists()
+        if foreign is None:
+            assert not self.desktop.exists()
+        else:
+            assert self.desktop.read_bytes() == foreign
         assert not (self.root / "registered.txt").exists()
         assert not any((self.root / "Programs").iterdir())
         assert files and all(sha256(p.read_bytes()).digest() == digest for p, digest in files.items())
@@ -230,6 +249,7 @@ def exercise(source=None):
             (source / "app/home.htm").touch()
             (source / "Qitai.exe").write_bytes(b"replacement")
             c.check(source, current, older)
+            c.check_foreign_shortcut(current)
         else:
             c.check(source, current, older)
             c.launch(current)

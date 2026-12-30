@@ -7,6 +7,8 @@ using System.Drawing;
 using System.IO;
 using System.IO.Compression;
 using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
@@ -201,22 +203,64 @@ static class Setup
     }
 #endif
 
+    // The Windows Script Host shortcut wrapper converts paths via the current
+    // ANSI code page. Use the Unicode shell interface for both names and targets.
+    [ComImport, Guid("000214F9-0000-0000-C000-000000000046")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IShellLinkW
+    {
+        // Keep the native method order, including methods we do not call.
+        void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder file,
+                     int count, IntPtr findData, uint flags);
+        void GetIDList(out IntPtr id);
+        void SetIDList(IntPtr id);
+        void GetDescription(IntPtr text, int count);
+        void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string text);
+        void GetWorkingDirectory(IntPtr path, int count);
+        void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string path);
+        void GetArguments(IntPtr arguments, int count);
+        void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string arguments);
+        void GetHotkey(out ushort key);
+        void SetHotkey(ushort key);
+        void GetShowCmd(out int show);
+        void SetShowCmd(int show);
+        void GetIconLocation(IntPtr path, int count, out int index);
+        void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string path, int index);
+        void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string path, uint reserved);
+        void Resolve(IntPtr window, uint flags);
+        void SetPath([MarshalAs(UnmanagedType.LPWStr)] string path);
+    }
+
     static void Shortcut(string path, bool install)
     {
-        if (!install && !File.Exists(path)) return;
-        if (File.Exists(path)) CheckLink(path);
+        bool exists = File.Exists(path);
+        if (!install && !exists) return;
+        if (exists) CheckLink(path);
         if (install) Directory.CreateDirectory(Path.GetDirectoryName(path));
-        dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", true));
-        dynamic link = shell.CreateShortcut(path);
-        // Never claim someone else's shortcut even if the display name matches.
-        if (File.Exists(path) && !Same.Equals((string)link.TargetPath, Exe)) return;
-        if (!install) { File.Delete(path); return; }
-        link.TargetPath = Exe;
-        link.Arguments = "";
-        link.WorkingDirectory = Target;
-        link.Description = "打开栖台项目管理";
-        link.IconLocation = Exe + ",0";
-        link.Save();
+        var clsid = new Guid("00021401-0000-0000-C000-000000000046");
+        object shell = Activator.CreateInstance(Type.GetTypeFromCLSID(clsid, true));
+        try {
+            var link = (IShellLinkW)shell;
+            var file = (System.Runtime.InteropServices.ComTypes.IPersistFile)shell;
+            if (exists) {
+                file.Load(path, 0); // STGM_READ
+                var target = new StringBuilder(260);
+                link.GetPath(target, target.Capacity, IntPtr.Zero, 4); // SLGP_RAWPATH
+                // Never resolve a foreign target or claim a same-named shortcut.
+                if (!Same.Equals(target.ToString(), Exe)) return;
+            }
+            if (install) {
+                link.SetPath(Exe);
+                link.SetArguments("");
+                link.SetWorkingDirectory(Target);
+                link.SetDescription("打开栖台项目管理");
+                link.SetIconLocation(Exe, 0);
+                file.Save(path, true);
+            }
+        } finally {
+            Marshal.ReleaseComObject(shell);
+        }
+        if (!install) File.Delete(path);
     }
 
     static void Register(bool install)
@@ -359,7 +403,10 @@ static class Setup
         if (err is IOException || err is UnauthorizedAccessException)
             detail += "\n\n若栖台正在运行，请先从「设置」退出后台再重试。";
 #if ISOLATED
-        if (Silent && !String.IsNullOrEmpty(Home)) File.WriteAllText(Path.Combine(Home, "error.txt"), detail);
+        // Only the isolated installer writes exception details for CI.
+        if (Silent && !String.IsNullOrEmpty(Home))
+            File.WriteAllText(Path.Combine(Home, "error.txt"), "ACP " +
+                System.Text.Encoding.Default.CodePage + Environment.NewLine + err.ToString());
 #endif
         if (!Silent) MessageBox.Show(detail, Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
