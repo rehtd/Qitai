@@ -6,17 +6,19 @@
 
 https://github.com/user-attachments/assets/634405e7-1866-4c2f-bffd-14a61b727715
 
-[官网与交互演示](https://rehtd.github.io/Qitai/) · [V2.5.0 公开测试版](https://github.com/rehtd/Qitai/releases/tag/v2.5.0) · [快速上手](docs/v2.5.md) · [更新记录](CHANGELOG.md) · [问题与建议](https://github.com/rehtd/Qitai/issues/new/choose)
+[官网与交互演示](https://rehtd.github.io/Qitai/) · [V2.7.0 公开测试版](https://github.com/rehtd/Qitai/releases/tag/v2.7.0) · [快速上手](docs/v2.7.md) · [更新记录](CHANGELOG.md) · [免登录反馈](https://feedback.rehtd.top/) · [GitHub 公开讨论](https://github.com/rehtd/Qitai/issues/new/choose)
 
-[Windows 安装版](https://github.com/rehtd/Qitai/releases/download/v2.5.0/Qitai-Setup-x64.exe) · [Windows 免安装 ZIP](https://github.com/rehtd/Qitai/releases/download/v2.5.0/Qitai-Windows-x64.zip) · [安卓通用 APK](https://github.com/rehtd/Qitai/releases/download/v2.5.0/Qitai-Universal.apk) · [SHA-256](https://github.com/rehtd/Qitai/releases/download/v2.5.0/SHA256SUMS.txt)
+[Windows 安装版](https://github.com/rehtd/Qitai/releases/download/v2.7.0/Qitai-Setup-x64.exe) · [Windows 免安装 ZIP](https://github.com/rehtd/Qitai/releases/download/v2.7.0/Qitai-Windows-x64.zip) · [安卓通用 APK](https://github.com/rehtd/Qitai/releases/download/v2.7.0/Qitai-Universal.apk) · [SHA-256](https://github.com/rehtd/Qitai/releases/download/v2.7.0/SHA256SUMS.txt)
 
 栖台把本机网页、已运行的服务和网站收进一个项目库。电脑上添加一次，手机配对后就能打开已授权的项目。想让朋友临时试用时，可生成有期限的浏览器链接。
 
 **已有网页服务，只需端口。** 在运行网页的电脑点「添加项目」，输入 `5173`，确认显示 `http://127.0.0.1:5173`。栖台只保存入口和项目设置，服务由作者启动，源码和数据库留在原处。其他电脑上的网站请填设备可访问的完整网址。可用[时钟示例](examples/port-only/README.md)验证。
 
-[V2.5.0 使用与升级指南](docs/v2.5.md) · Windows x64 安装包、免安装 ZIP 和 Android 8.0+ 客户端。新安装只监听本机，手机访问由电脑主人开启。
+[V2.7.0 使用与升级指南](docs/v2.7.md) · Windows x64 安装包、免安装 ZIP 和 Android 8.0+ 客户端。新安装只监听本机，手机访问由电脑主人开启。
 
 [接入与兼容性](docs/smart.md) · [临时体验](docs/sharing-options.md) · [Windows 安装](docs/windows.md) · [安卓配对](android/README.md) · [消息接入](docs/messages.md) · [隐私说明](PRIVACY.md) · [报告安全问题](SECURITY.md) · [Apache-2.0](LICENSE)
+
+[V2.6 个人内测 · 官方公网分享](docs/v2.6.md) 使用独立授权和命名隧道，默认关闭。仅对已授权的运营者开放。普通用户可独立使用[反馈与体验中心](https://feedback.rehtd.top/)。
 
 ## 普通用户快速开始
 
@@ -121,7 +123,7 @@ Windows 分发版内含 `Qitai-Universal.apk`。源码版可将可信安装包�
 
 - 创建、改名、收藏项目或更新自己的项目网页，均无需发布栖台版本。
 - 全体安卓用户都能选择动态更新。打包版电脑升级后自动准备新的签名界面，源码版在完整测试通过后从「设置 → 开发者工具 → 安卓 App 更新」发布。已信任该来源的手机在线时自动下载，离线时下次连接检查。可立即启用、下次打开应用时启用或回退。
-- 需要新原生能力或系统权限时，仍由安卓确认安装同签名 APK。官方通用 APK 已内置发行方的界面更新地址，可在「设置 → 应用更新」选择来源。自行发行 APK 的维护者如需提供这个选项，需托管自己的签名界面包。详见[更新渠道](docs/v2.5.md)和[旧版迁移指南](docs/v2.3.md)。
+- 需要新原生能力或系统权限时，仍由安卓确认安装同签名 APK。官方通用 APK 已内置发行方的界面更新地址，可在「设置 → 应用更新」选择来源。自行发行 APK 的维护者如需提供这个选项，需托管自己的签名界面包。详见[更新渠道](docs/v2.7.md)和[旧版迁移指南](docs/v2.3.md)。
 
 ## 数据与备份
 

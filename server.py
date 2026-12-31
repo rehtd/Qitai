@@ -39,8 +39,9 @@ from messages import Messages
 from sharing.center import ShareCenter
 from releases import web_asset
 from welcome import add_demo
+from feedback import Feedback
 
-VERSION = "2.5.0"
+VERSION = "2.7.0"
 MANAGER_STOPPING = web.AppKey("qitai.manager_stopping", asyncio.Event)
 DESKTOP_JS = ("desktop.js", "smart.js", "operations.js", "quality.js", "migration.js", "guide.js", "inbox-admin.js", "exchange.js")
 DESKTOP_CSS = ("desktop.css", "exchange.css", "welcome25.css", "diagnostics25.css")
@@ -76,13 +77,13 @@ async def guard_headers(request, response):
     response.headers["Cache-Control"] = "no-store" if request.path.startswith(("/api/", "/android/")) else "no-cache"
 
 
-async def bind(app, ip, port):
+async def bind(app, ip, port, *, ssl_context=None):
     # Give WebView time to consume the entire JSON body on an active connection.
     # Retire idle sockets between sessions instead of forcing a close on every POST.
     runner = web.AppRunner(app, access_log=None, shutdown_timeout=1, keepalive_timeout=15, auto_decompress=False)
     await runner.setup()
     try:
-        await web.TCPSite(runner, ip, port).start()
+        await web.TCPSite(runner, ip, port, ssl_context=ssl_context).start()
     except Exception:
         await runner.cleanup()
         raise
@@ -119,6 +120,7 @@ class Hub:
         self.distribution = Distribution(self, VERSION, addresses)
         self.tail = TailAccess(self, addresses)
         self.inbox = Inbox(self)
+        self.feedback = Feedback(self)
         self.messages = Messages(self)
         self.sharing = ShareCenter(self, addresses)
 
@@ -148,8 +150,10 @@ class Hub:
         await self.inbox.start()
         await self.messages.start()
         await self.sharing.start()
+        self.feedback.start()
 
     async def close(self):
+        await self.feedback.close()
         await self.sharing.close()
         await self.messages.close()
         await self.inbox.close()
@@ -176,6 +180,13 @@ class Hub:
                 if ip != self.state["address"] and request.path != "/android/Qitai-Universal.apk":
                     raise web.HTTPForbidden()
                 return self.mobile.install(request, self.invite)
+            if request.path.startswith("/feedback-admin/"):
+                if ip != LOOP or not self.feedback.enabled or request.method not in ("GET", "HEAD"):
+                    raise web.HTTPNotFound()
+                name = request.path[len("/feedback-admin/"):] or "index.html"
+                if name not in ("index.html", "dashboard.css", "dashboard.js"):
+                    raise web.HTTPNotFound()
+                return web.FileResponse(ROOT / "web" / "feedback-admin" / name)
             if not request.path.startswith("/api/"):
                 name = request.path[1:] or "index.html"
                 if ip == LOOP and name == "index.html":
@@ -416,7 +427,7 @@ class Hub:
                           for it in self.state["items"] if local or it["shared"]])
         if local:
             address = self.state["address"]
-            result.update(sharing=True, extraAddress=self.tail.active, bundled=desktop.BUNDLED, universalApk=self.mobile.universal.is_file(), address=address if address in self.managers else "", port=self.port,
+            result.update(feedbackAdmin=self.feedback.enabled, sharing=True, extraAddress=self.tail.active, bundled=desktop.BUNDLED, universalApk=self.mobile.universal.is_file(), address=address if address in self.managers else "", port=self.port,
                           devices=[{k: d[k] for k in ("name", "id", "since")} for d in self.state["devices"]
                                    if d["expires"] > time.time()], failure=self.failure,
                           startup=desktop.autostart_enabled(), canAutostart=os.name == "nt", roots=self.state["roots"],
@@ -501,6 +512,10 @@ class Hub:
     async def api(self, request, ip, action, data):
         local = ip == LOOP
         digest = fingerprint(request.headers.get("X-Device", ""))
+        if action.startswith(("experience/", "feedback/")):
+            if not local:
+                raise web.HTTPForbidden()
+            return await self.feedback.handle(action, data)
         if action == "inbox/push":
             return await self.inbox.push(request, data, local)
         if not local and action == "mobile/probe":

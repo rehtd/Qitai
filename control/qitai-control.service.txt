@@ -1,0 +1,27 @@
+[Unit]
+Description=Qitai pilot quota service (loopback only)
+After=network.target
+
+[Service]
+Type=simple
+User=qitai-control
+Group=qitai-control
+WorkingDirectory=/opt/qitai-control
+ExecStart=/usr/bin/python3 -B -E -s -m control.http_server --database /var/lib/qitai-control/quota.sqlite3 --key-file /etc/qitai-control/owner.key
+StateDirectory=qitai-control
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_UNIX
+Restart=on-failure
+RestartSec=10
+TasksMax=24
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target

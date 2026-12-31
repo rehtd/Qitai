@@ -173,6 +173,7 @@ window.QitaiOps=(()=>{
       <div class="footer"><button type="button" id="support-retry" class="soft">重新检测</button>
         <button type="button" id="support-copy" class="primary">复制报告</button></div>
       <p id="support-status" class="hint" role="status"></p>
+      ${btn('feedback','heart','免注册反馈 · 核对诊断后再发送','soft full','data-back="support"')}
       <p class="hint"><a href="https://github.com/rehtd/Qitai/issues/new/choose" target="_blank" rel="noopener noreferrer">到 GitHub 提交普通反馈 ↗</a>　公开可见，请勿粘贴配对码、日志或安全漏洞详情。</p>
     </section>`,back==='connect'?'support-connect':'settings','editor');
     const panel=$('#support-panel'),topic=$('#support-topic'),preview=$('#support-report');

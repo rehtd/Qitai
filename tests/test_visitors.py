@@ -37,10 +37,23 @@ class FakeTunnel:
         self.running = False
 
 
+async def published(case, first):
+    case.assertEqual((first["status"], first["url"]), ("pending", ""))
+    visitors = case.hub.visitors
+    site = visitors.live[first["id"]]
+    await asyncio.wait_for(asyncio.shield(site.verifier), 5)
+    current = visitors.public(site.row)
+    case.assertEqual(current["status"], "active")
+    return current
+
+
 class VisitorTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
+        ready = patch("visitors.probe", return_value="ready")
+        ready.start()
+        self.addCleanup(ready.stop)
         self.root = Path(tmp.name).resolve()
         self.data = self.root / ".state"
         self.site = self.root / "published"
@@ -188,6 +201,7 @@ class VisitorTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_public_service_single_browser_claim_and_isolation(self):
         row = (await self.api("visitor/create", await self.public_options()))["item"]
+        row = await published(self, row)
         site = self.hub.visitors.live[row["id"]]
         self.assertTrue(row["singleUse"])
         self.assertFalse(row["protected"])
@@ -258,6 +272,7 @@ class VisitorTests(unittest.IsolatedAsyncioTestCase):
     async def test_public_service_password_recovery_no_silent_restart(self):
         data = await self.public_options(singleUse=False, password="guest-demo", limit=2, ttl=86400)
         row = (await self.api("visitor/create", data))["item"]
+        row = await published(self, row)
         self.assertTrue(row["protected"])
         self.assertFalse(row["singleUse"])
         await self.enter_public(row, "wrong", status=403)
@@ -274,6 +289,7 @@ class VisitorTests(unittest.IsolatedAsyncioTestCase):
             await self.api("visitor/resume", {**fields, "id": row["id"]}, 400)
         await self.hub.processes.start(self.external)
         new = await self.change(row, "resume", serviceConfirmed=True, publicConfirmed=True)
+        new = await published(self, new)
         self.assertNotEqual(new["origin"], row["origin"])
         self.assertEqual(new["count"], 0)
         self.assertEqual(row["expires"], new["expires"])
@@ -292,6 +308,7 @@ class VisitorTests(unittest.IsolatedAsyncioTestCase):
         meta = await self.api("visitor/preview", {"id": self.key})
         data["preview"] = meta["preview"]
         row = (await self.api("visitor/create", data))["item"]
+        row = await published(self, row)
         route = self.hub.visitors.live[row["id"]]
         cookie = await self.enter_public(row)
         route.row["expires"] = int(time.time()) - 1
@@ -673,6 +690,7 @@ class VisitorTests(unittest.IsolatedAsyncioTestCase):
     async def test_quick_tunnel_offline_restore_and_consent(self):
         with patch("visitors.QuickTunnel",FakeTunnel):
             row = await self.create(mode="quick",publicConfirmed=True)
+            row = await published(self, row)
             site = self.hub.visitors.live[row["id"]]
             self.assertTrue(site.tunnel.running)
             await self.login(row,host=f'127.0.0.1:{row["port"]}')
@@ -681,6 +699,7 @@ class VisitorTests(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn(row["id"], self.hub.visitors.live)
             await self.api("visitor/resume",{"id":row["id"]},status=400)
             new = await self.change(row,"resume",publicConfirmed=True)
+            new = await published(self, new)
             self.assertNotEqual(new["origin"],row["origin"])
             self.assertNotEqual(urlsplit(new["url"]).fragment, urlsplit(row["url"]).fragment)
             replacement = self.hub.visitors.live[row["id"]]

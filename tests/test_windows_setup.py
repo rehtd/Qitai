@@ -28,6 +28,19 @@ class WindowsSetupTests(unittest.TestCase):
                     list(build_setup.entries(root))
                 private.unlink()
 
+    def test_private_official_directory_and_controller_are_not_installer_inputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "app").mkdir()
+            (root / "app/official.py").write_text("# desktop client")
+            self.assertEqual([name for name, _ in build_setup.entries(root)], ["app/official.py"])
+            for name in ("official", "control", "App/Official", "app/control"):
+                with self.subTest(name=name), tempfile.TemporaryDirectory() as data:
+                    staging = Path(data)
+                    (staging / name).mkdir(parents=True)
+                    with self.assertRaises(ValueError):
+                        list(build_setup.entries(staging))
+
     def test_nested_links_are_not_followed(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "app"

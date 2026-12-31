@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>反馈管理 · 栖台</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="dashboard.css">
+<script src="dashboard.js" defer></script>
+</head>
+<body>
+<header><nav><a href="/"><img src="/icon.svg" width="30" height="30" alt="">栖台</a><span> / </span>反馈管理 <strong>仅本机</strong><button id="refresh">刷新</button></nav></header>
+<main>
+<section class="hero"><div><p class="tag">用户体验中心</p><h1>反馈与使用情况</h1><p id="time" role="status">正在连接独立反馈服务…</p></div>
+<div class="switch"><button data-tab="list" aria-pressed="true">处理反馈</button><button data-tab="stats" aria-pressed="false">体验统计</button></div></section>
+<p id="error" role="alert" hidden></p>
+<section class="totals" id="metrics" aria-label="近三十天汇总"></section>
+<div id="list">
+<section class="bar"><h2>反馈收件箱 <small id="count"></small></h2>
+<label>筛选状态 <select id="select"><option value="">所有状态</option><option value="new">待处理</option><option value="doing">处理中</option><option value="fixed">已修复</option><option value="closed">已关闭</option></select></label></section>
+<div id="rows"></div>
+<section class="pager"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></section>
+</div>
+<div id="stats" hidden>
+<section class="sheet"><h2>近 30 天 · 新增与活跃</h2><p>仅统计主动同意的安装端。重装或更换随机标识可能重复计数。数据不能推算所有下载者的成功率。</p><div id="trend"></div></section>
+<div class="grid" id="distributions"></div>
+<section class="sheet"><h2>相似反馈</h2><p>按服务端归类，仅展示当前保留的代表反馈。</p><div id="common"></div></section>
+</div>
+<footer>反馈最长保留 90 天 · 匿名事件最多 30 天 · 请勿转发包含用户原文的截图</footer>
+</main>
+</body></html>

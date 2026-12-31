@@ -60,8 +60,8 @@ class ToolchainTests(unittest.TestCase):
         self.assertEqual(personal, build.MANIFEST.read_bytes())
         self.assertNotEqual(universal.get("package"), build.PACKAGE)
         self.assertEqual(universal.get("package"), "cn.qitai.universal")
-        self.assertGreaterEqual(build.UNIVERSAL_CODE, 10)
-        self.assertGreaterEqual(build.SHELL_VERSION, 10)
+        self.assertGreater(build.UNIVERSAL_CODE, 13)  # Universal 2.6.0
+        self.assertGreater(build.SHELL_VERSION, 12)  # Migration 2.6.0
         attr = build._android
         self.assertEqual(universal.get(attr + "versionName"), build.UNIVERSAL_VERSION)
         self.assertEqual(int(universal.get(attr + "versionCode")), build.UNIVERSAL_CODE)
@@ -104,6 +104,22 @@ class ToolchainTests(unittest.TestCase):
         info = (gen / "cn/qitai/hub/BuildInfo.java").read_text(encoding="ascii")
         self.assertIn("UNIVERSAL = true", info)
         self.assertIn('UPDATE_KEY = ""', info)
+        self.assertIn('FEED = ""', info)
+        self.assertIn('FEED_KEY = ""', info)
+
+        self.assertIn("FEED_FLOOR = 0", info)
+
+    def test_publisher_floor_requires_explicit_publisher(self):
+        assets, gen, data = (self.root / item for item in ("assets", "gen", "state"))
+        assets.mkdir()
+        for invalid in (1, -1, True, 2**31):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                build.generate(gen, assets, data, universal=True, publisher_floor=invalid)
+        with patch.object(build, "publisher_config", return_value=("https://example.org/ui", "pin")):
+            build.generate(gen, assets, data, universal=True, publisher="publisher.json", publisher_floor=2)
+        info = (gen / "cn/qitai/hub/BuildInfo.java").read_text(encoding="ascii")
+        self.assertIn('FEED_KEY = "pin"', info)
+        self.assertIn("FEED_FLOOR = 2", info)
 
     def test_universal_build_guards_existing_state_and_apk(self):
         with patch.object(build, "ROOT", self.root), patch.object(build, "toolchain", side_effect=AssertionError):

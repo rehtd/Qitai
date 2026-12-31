@@ -54,7 +54,7 @@
       <button id="reset" disabled>清零</button>
       <button id="sync">启用本页同步</button>
     </div>
-    <p id="status" aria-live="polite">默认只在本页计数。想和手机同步？先在电脑项目的「⋯ → 跨设备进度」开启同步，再点「启用本页同步」。</p>
+    <p id="status" aria-live="polite">计数自动保存在此设备。想和手机同步？先在电脑项目的「⋯ → 跨设备进度」开启同步，再点「启用本页同步」。</p>
     <div id="resolve" hidden>
       <p>两边都有改动，请选择保留哪一份。</p>
       <button id="remote">使用电脑记录</button>
@@ -71,7 +71,11 @@
     const resolve = document.querySelector('#resolve');
     let api, latest, revision = 0, busy = false, dirty = false;
     function update(count, changed = true) {
+      if (!Number.isSafeInteger(count) || count < 0 || count > 99999) return;
       value.value = String(count);
+      value.setAttribute('aria-label', '当前计数 ' + count);
+      try { localStorage.setItem('qitai.demo.counter.value', String(count)); }
+      catch { statusText.textContent = '此设备暂时无法保存进度，退出后计数可能重置。'; }
       subtract.disabled = reset.disabled = count === 0;
       add.disabled = count === 99999;
       if (changed && api) {
@@ -104,7 +108,7 @@
         sync.disabled = busy = false;
       }
     }
-    function enable() {
+    function enable(resume) {
       api = window.QitaiProgress;
       if (!api) return;
       sync.textContent = '立即同步';
@@ -112,21 +116,22 @@
       if (pending) {
         revision = pending.revision;
         update(pending.values.count, false);
-      } else if (Number(value.value)) {
+      } else if (!resume && Number(value.value)) {
         // Keep counts made before opting in. An existing remote value prompts a choice.
         api.queue(0, {count:Number(value.value)});
       }
       localStorage.setItem('counter.sync', '1');
       save();
     }
-    sync.onclick = () => {
+    function connect(resume = false) {
       if (api) { save(); return; }
       const sdk = document.createElement('script');
       sdk.src = '/__qitai_sync.js';
-      sdk.onload = enable;
+      sdk.onload = () => enable(resume);
       sdk.onerror = () => { statusText.textContent = '请从栖台项目库打开示例，访客不能使用同步。'; };
       document.head.appendChild(sdk);
-    };
+    }
+    sync.onclick = () => connect();
     document.querySelector('#remote').onclick = () => {
       api.discard();
       resolve.hidden = true;
@@ -141,7 +146,9 @@
     };
     window.addEventListener('online', () => { if (resolve.hidden) save(); });
     try {
-      if (localStorage.getItem('counter.sync') === '1') sync.click();
+      const stored = localStorage.getItem('qitai.demo.counter.value');
+      if (stored !== null && /^[0-9]{1,5}$/.test(stored)) update(Number(stored), false);
+      if (localStorage.getItem('counter.sync') === '1') connect(true);
     } catch {
       sync.disabled = true;
       statusText.textContent = '浏览器未允许本地存储。仍可在本页计数，关闭后不保存。';

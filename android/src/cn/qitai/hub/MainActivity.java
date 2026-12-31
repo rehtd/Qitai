@@ -288,6 +288,8 @@ public final class MainActivity extends Screen {
     @Override protected void onCreate(Bundle saved){
         super.onCreate(saved);
         initLayout();
+        Feedback.record(this,"launch");
+        Feedback.record(this,"return");
         prefs=HubApi.prefs(this);
         if(MoveClient.welcome(this,prefs))return;
         connections=new Connections(this,this::openLibrary,()->setup(null));
@@ -299,7 +301,11 @@ public final class MainActivity extends Screen {
             local=HubApi.store(this);
             if(local.pending()!=0) local.activate();
         }catch(IOException ex){
-            if(local==null){root.addView(label("本地资源不可用，请重新安装栖台。",16,TEAL));return;}
+            if(local==null){
+                root.addView(label("本地资源不可用，请重新安装栖台。",16,TEAL));
+                feedbackActions(root);
+                return;
+            }
             toast("新资源未能启用，已保留当前版本。");
         }
         if(!BuildInfo.UNIVERSAL || prefs.contains("serverKey"))loadDownloads();
@@ -340,6 +346,17 @@ public final class MainActivity extends Screen {
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
         p.topMargin=dp(top);
         form.addView(view,p);
+    }
+    private void feedbackActions(LinearLayout form){
+        LinearLayout row=new LinearLayout(this);
+        Button link=action("意见反馈",false), stats=action("匿名统计",false);
+        link.setOnClickListener(v->Feedback.open(this));
+        stats.setOnClickListener(v->Feedback.settings(this));
+        row.addView(link,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-2,1);
+        right.setMarginStart(dp(8));
+        row.addView(stats,right);
+        add(form,row,12);
     }
     private EditText field(String hint,String value,boolean numeric){
         EditText view=new EditText(this);
@@ -485,6 +502,7 @@ public final class MainActivity extends Screen {
             cancel.setOnClickListener(v->{if(prefs.contains("token"))openLibrary();else setup(null,host.getText().toString());});
             add(form,cancel,12);
         }
+        feedbackActions(form);
         scroll.addView(area);root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
         go.setOnClickListener(v->{
             final String code=qrCode!=null?qrCode:pin.getText().toString().trim();
@@ -528,6 +546,7 @@ public final class MainActivity extends Screen {
     private void pairError(int sequence,Button go,TextView feedback,Exception error){
         handler.post(()->{
             if(sequence!=viewId)return;
+            Feedback.record(this,"pair_fail");
             go.setText("重新连接");go.setEnabled(true);feedback.setTextColor(0xffb73b32);
             String message=error.getMessage();
             if(error instanceof java.net.SocketTimeoutException)
@@ -574,6 +593,7 @@ public final class MainActivity extends Screen {
                         if(!prefs.contains("uiSource"))edit.putString("uiSource","pc");
                     }
                     Routes.clear(edit).apply();
+                    Feedback.record(this,"pair");
                     try{local=HubApi.store(this);}catch(IOException ex){toast("暂时使用内置界面。");}
                     MessageJob.schedule(this);
                     loadDownloads();
@@ -713,6 +733,7 @@ public final class MainActivity extends Screen {
                         String prior=connections.previousAddress();
                         if(!prior.isEmpty())env.put("previousAddress",prior.substring(7));
                         env.put("unified",true).put("appVersion",BuildInfo.SHELL_NAME);
+                        env.put("feedback",true).put("feedbackStats",true).put("feedbackAdd",true);
                         if(BuildInfo.UNIVERSAL)env.put("universal",true);
                         if(downloads!=null)env.put("offline",true).put("downloads",downloads.rows());
                         byte[] preface=("window.QitaiAndroid="+env+";\n").getBytes(StandardCharsets.UTF_8);
@@ -734,6 +755,14 @@ public final class MainActivity extends Screen {
                 if("qitai".equals(dest.getScheme())){
                     if(view!=page || sequence!=viewId)return true;
                     String task=dest.getHost();
+                    if("qitai://feedback-add".equals(dest.toString())){
+                        if(foreground && ready)Feedback.record(MainActivity.this,"add");
+                        return true;
+                    }
+                    if("feedback".equals(task) || "feedback-stats".equals(task)){
+                        if(foreground && ready)Feedback.navigate(MainActivity.this,dest,req.hasGesture());
+                        return true;
+                    }
                     if("inbox".equals(task)){inbox(dest);return true;}
                     if("received".equals(task)){
                         if(foreground)receivedAction(dest);
@@ -794,6 +823,7 @@ public final class MainActivity extends Screen {
             new AlertDialog.Builder(this).setTitle("栖台未能启动")
                 .setMessage("请检查系统 WebView 是否已更新。")
                 .setPositiveButton("重试",(d,w)->openLibrary())
+                .setNeutralButton("意见反馈",(d,w)->Feedback.open(this))
                 .setNegativeButton("重新配对",(d,w)->setup(null)).show();
         },12000);
     }
@@ -976,6 +1006,7 @@ public final class MainActivity extends Screen {
             check.setOnClickListener(v->{updateMenu.dismiss();connections.checkUpdate();});
             projects.setOnClickListener(v->{updateMenu.dismiss();checkProjects();});
         }
+        feedbackActions(form);
         if(local.active()>BuildInfo.BUILTIN_VERSION){
             menu.setNeutralButton("回退版本",(d,w)->new AlertDialog.Builder(this)
                 .setMessage("恢复上一个可用版本？项目和配对信息会保留。")

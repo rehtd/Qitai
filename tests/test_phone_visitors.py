@@ -92,6 +92,7 @@ class PhoneShareTests(unittest.IsolatedAsyncioTestCase):
         req.update(await self.draft())
         req.update(mode="quick", ip=base.LOOP, publicConfirmed=True)
         link = (await self.call("create", req))["item"]
+        link = await base.published(self, link)
         self.assertTrue(link["url"].startswith("https://temporary-"))
         await self.login(link, host=base.urlsplit(link["url"]).netloc)
         await self.grant("private")
@@ -124,6 +125,7 @@ class PhoneShareTests(unittest.IsolatedAsyncioTestCase):
         for field in ("serviceConfirmed", "publicConfirmed"):
             await self.call("create", {**request, field: False}, status=400)
         row = (await self.call("create", request))["item"]
+        row = await base.published(self, row)
         self.assertTrue(row["singleUse"])
         await base.VisitorTests.enter_public(self, row)
         await self.call("revoke", dict(id=row["id"]))

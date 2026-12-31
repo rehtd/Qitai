@@ -13,7 +13,7 @@ from xml.etree import ElementTree
 if __package__:
     from .android_device import Emulator, ROOT
 else:
-    from android_device import Emulator, ROOT
+    from android_device import Emulator, ROOT, release_apk
 from android import build
 
 
@@ -248,7 +248,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="qitai-peers-") as tmp:
         root = Path(tmp).resolve()
         if os.environ.get("QITAI_QA_RELEASE_APK") == "1":
-            apk = ROOT/"dist"/"Qitai-Universal.apk"
+            apk = release_apk()
         else:
             apk = root/"universal.apk"
             subprocess.run([sys.executable, "-B", ROOT/"android/build.py", "--universal",

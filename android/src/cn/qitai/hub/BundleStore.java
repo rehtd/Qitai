@@ -87,6 +87,12 @@ public final class BundleStore {
         }
     }
 
+    // A new APK uses a fresh partition. Do not let an older publisher feed
+    // overwrite its built-in UI there. The paired PC has its own counter.
+    synchronized boolean newerPublisher(Release info, int floor) {
+        return wire(info.version) > floor && info.version > highest();
+    }
+
     public synchronized int active() { return slots.active; }
     public synchronized int pending() { return slots.pending; }
     public synchronized int highest() { return Math.max(BUILTIN, slots.highest); }

@@ -102,7 +102,9 @@ public final class ProjectActivity extends Screen {
             return router==null ? source.equals(origin) : router.ownsOrigin(origin);
         });
         page.setWebViewClient(new WebViewClient(){
+            private boolean failed, opened;
             @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){
+                failed=false;
                 if(downloads!=null)downloads.reset();
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest req){
@@ -140,6 +142,11 @@ public final class ProjectActivity extends Screen {
                 return true;
             }
             @Override public void onPageFinished(WebView view,String url){
+                if(!failed && !opened && url!=null && url.startsWith("http://")
+                        && !"/__qitai_enter".equals(Uri.parse(url).getPath())){
+                    opened=true;
+                    Feedback.record(ProjectActivity.this,"open");
+                }
                 if(downloads!=null)downloads.ready(url);
                 String name=view.getTitle();
                 progress.setVisibility(View.GONE);
@@ -147,11 +154,13 @@ public final class ProjectActivity extends Screen {
                 title.setText(name==null||name.startsWith("http")||name.equals(uri.getAuthority())?"项目":name);
             }
             @Override public void onReceivedHttpError(WebView view,WebResourceRequest req,WebResourceResponse res){
+                if(req.isForMainFrame())failed=true;
                 if(routes!=null && req.isForMainFrame() && res.getStatusCode()==401
                         && "/__qitai_enter".equals(req.getUrl().getPath()))routes.failed(req.getUrl());
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest req,WebResourceError err){
                 if(req.isForMainFrame()){
+                    failed=true;
                     progress.setVisibility(View.GONE);
                     if(routes!=null){routes.failed(req.getUrl());return;}
                     toast(snapshot!=null?"离线文件暂时不可用，请重新同步。":"项目未连接，请返回栖台重新打开。");

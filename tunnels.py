@@ -128,12 +128,15 @@ class QuickTunnel:
         if self._task is not None:
             await asyncio.shield(self._task)
 
+    async def _spawn(self, executable, work):
+        return await _launch(executable, self._port, work)
+
     async def _run(self, executable):
         try:
             with tempfile.TemporaryDirectory(prefix="qitai-tunnel-") as work:
                 if self._stop.is_set():
                     return
-                process = self._process = await _launch(executable, self._port, work)
+                process = self._process = await self._spawn(executable, work)
                 output = asyncio.create_task(self._consume(process.stdout))
                 stop = asyncio.create_task(self._stop.wait())
                 try:

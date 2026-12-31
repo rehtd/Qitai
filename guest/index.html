@@ -16,7 +16,7 @@
     </svg>栖台<span>项目邀请</span></header>
     <section>
       <h1 id="name">正在检查邀请…</h1>
-      <p id="context">仅限分享者指定的项目</p>
+      <p id="context">如果长时间停在这里，请检查网络并重新打开原链接。</p>
       <form id="gate" hidden>
         <label hidden>访问密码<input name="password" type="password" placeholder="请输入分享者提供的密码" maxlength="64" autocomplete="off"></label>
         <div class="actions">
@@ -25,6 +25,14 @@
         </div>
       </form>
       <p id="error" role="alert" hidden></p>
+      <button type="button" id="retry" hidden>重新连接</button>
+      <form id="recover" autocomplete="off" hidden novalidate>
+        <label>完整邀请链接
+          <input id="original" type="url" autocomplete="off" autocapitalize="none" spellcheck="false"
+                 placeholder="粘贴这条邀请的原链接" maxlength="4096">
+        </label>
+        <button type="submit">查看邀请</button>
+      </form>
     </section>
     <footer>仅打开你信任的项目。无需安装栖台或配对设备。</footer>
   </main>

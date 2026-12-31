@@ -100,7 +100,7 @@ async function api(action, data={}, timeout){
   const control=new AbortController();
   const timer=setTimeout(()=>control.abort(),timeout??(action==='pick'?310000:action.startsWith('visitor/')?75000:40000));
   try {
-    const res=await fetch('/api/'+action,{method:'POST',signal:control.signal,redirect:'error',headers:{'Content-Type':'application/json','X-Qitai':'1','X-Device':guestKey},body:JSON.stringify(data)})
+    const res=await fetch('/api/'+action,{method:'POST',signal:control.signal,redirect:'error',keepalive:action==='experience/event',headers:{'Content-Type':'application/json','X-Qitai':'1','X-Device':guestKey},body:JSON.stringify(data)})
       .catch(()=>{throw Object.assign(new Error("无法连接栖台，请确认电脑在线后再试。"),{offline:true});});
     if(res.status===401) throw new Error('PAIR');
     if(android?.routing&&res.status===503)throw Object.assign(new Error('正在重新连接电脑，请稍后重试。'),{offline:true});
@@ -150,8 +150,8 @@ function present(title,html,back="",cls="") {
   } else {dialog.scrollTop=0;$('#dialog header button').focus();}
 }
 dialog.addEventListener('close',()=>{
-  clearInterval(inviteTimer);
   if(!dialog.open) {
+    clearInterval(inviteTimer);
     document.body.append($('#toast'));
     dialog.innerHTML='';
     modalSource?.focus?.({preventScroll:true});
@@ -343,6 +343,7 @@ function drawDownloads(){
     <div class="download-status">${icon('phone')}<span>${message||(checkingAfterSync?'正在复查电脑连接，手机副本可继续使用。':'电脑已连接，自动同步有变化的文件。')}</span>${control}</div>
     ${state.disconnected==='offline'?addressChoice():''}
     ${android?.diagnostics&&state.disconnected==='offline'?btn('native-diagnose','monitor','连接诊断与查找电脑','soft full'):''}
+    ${['offline','pair'].includes(state.disconnected)?feedbackEntry():''}
     ${rows.length?`<div class="projects list">${rows.map(downloadCard).join('')}</div>`:imported.length?'':
     `<div class="empty welcome">
      <span class="welcome-icon">${icon(term?'search':'downloads',32)}</span>
@@ -510,7 +511,9 @@ function applyState(next,force=false){
     beforeDisconnect=null;
   }
   if(next.local)window.QitaiGuide?.observe(state,next);
+  const previous=state;
   state=next;seen=hash;
+  if(next.local&&changed)experience.observe(previous,next);
   if(android?.addressSwitch&&changed)preferences.set('alternate',next.alternate?.address||'');
   if(page==='group'&&!groups().includes(group)) page='home';
   if(!$('#content')||force||restored) buildShell();
@@ -772,6 +775,7 @@ async function save(form){
   if(prior&&data.projectPort&&prior.projectPort!==data.projectPort&&
      !window.confirm('确认更换项目端口？网页原地址下的本地存储不会自动迁移，请先备份项目数据。'))return;
   const saved=await api('save',data);
+  if(!data.id&&data.kind==='link'&&android?.feedbackAdd===true)location.href='qitai://feedback-add';
   dialog.close();
   if(!data.id){page='home';filter='';}
   await refresh(true);
@@ -792,7 +796,7 @@ const visitorTime=seconds=>new Date(seconds*1000).toLocaleString('zh-CN',{hour12
 const visitorUntil=seconds=>seconds?visitorTime(seconds)+' 到期':'长期有效';
 const visitorAttr=id=>`data-visitor="${esc(id)}"`;
 const lifetimeOptions=[
-  [900,'15 分钟'],[3600,'1 小时'],[86400,'1 天'],[604800,'7 天'],['custom','自定义时间'],[0,'长期有效']
+  [900,'15 分钟'],[3600,'1 小时'],[7200,'2 小时'],[86400,'1 天'],[604800,'7 天'],['custom','自定义时间'],[0,'长期有效']
 ];
 function lifetimeFields(){
   return `<label class="field"><span>有效期</span><select name="lifetime">
@@ -828,22 +832,26 @@ async function copyVisitor(){
   }
 }
 
-function visitorMode(mode,ip){
+const temporaryAccess=value=>value==='quick'||value==='official';
+function visitorMode(mode,ip,provider){
+  if(mode==='quick'&&provider==='official')return '栖台官方 HTTPS · 内测';
   return mode==='quick'?'临时公网链接':mode==='fixed'?'专用 HTTPS 域名':
     ip==='127.0.0.1'?'仅本机预览':ip?.startsWith('100.')?'私有组网':'局域网';
 }
 function visitorLifetime(form,quick,single=false){
   const seconds=lifetime(form);
   if(single&&(seconds<60||seconds>900))throw new Error('单人链接有效期为 1 至 15 分钟。');
+  if(form.elements.access?.value==='official'&&(!seconds||seconds>7200))throw new Error('官方内测链接最长有效期为 2 小时。');
   if(seconds>31536000)throw new Error('自定义时间最多 365 天，或选择长期有效。');
   if(quick&&(!seconds||seconds>86400))throw new Error('临时公网链接最长有效期为 24 小时。');
   return seconds;
 }
 function bindVisitorLifetime(form,quick,single=false){
   const choice=form.elements.lifetime;
+  const max=single?900:form.elements.access?.value==='official'?7200:86400;
   for(const option of choice.options){
     const seconds=Number(option.value);
-    option.disabled=quick&&(!seconds||seconds>(single?900:86400))&&option.value!=='custom';
+    option.disabled=quick&&(!seconds||seconds>max)&&option.value!=='custom';
   }
   if(choice.selectedOptions[0]?.disabled)choice.value=single?'900':'3600';
   choice.onchange();
@@ -868,27 +876,30 @@ function bindServiceAccess(form){
   function reset(){
     serviceConfirmed.checked=publicConfirmed.checked=false;
   }
+  let wasOfficial=false;
   function configure(){
-    const online=access.value==='quick',wasOnline=!gate.disabled;
-    if(wasOnline!==online){
+    const online=temporaryAccess(access.value),official=access.value==='official';
+    const wasOnline=!gate.disabled;
+    if(online!==wasOnline||wasOfficial!==official){
       password.value='';
       form.elements.deadline.value='';
       lifetime.value=online?'900':'3600';
       limit.value=online?'1':'';
     }
+    wasOfficial=official;
     if(!online)serviceGate.value='single';
     const single=online&&serviceGate.value==='single';
     gate.hidden=gate.disabled=!online;
     password.closest('.field-pair').hidden=password.disabled=limit.disabled=single;
     password.required=!single;
     limit.required=online&&!single;
-    limit.max=online?'20':'1000';
-    limit.placeholder=online?'1 至 20':'不限';
+    limit.max=online?(official?'10':'20'):'1000';
+    limit.placeholder=online?'1 至 '+limit.max:'不限';
     passwordTools.hidden=!online||single;
     $('#visitor-count-tip').hidden=single;
     $('#service-mode-info').textContent=single
       ?'无需密码。首个点「打开项目」的浏览器占用唯一名额，最长 15 分钟。请私发完整链接，勿自行打开测试。'
-      :'限 1 至 20 位访客，最长 24 小时。请先记下密码，创建后无法查看。链接和密码请分开发送。';
+      :(official?'限 1 至 10 位访客，最长 2 小时。':'限 1 至 20 位访客，最长 24 小时。')+'请先记下密码，创建后无法查看。链接和密码请分开发送。';
     if(single){
       password.value='';
       limit.value='1';
@@ -899,12 +910,12 @@ function bindServiceAccess(form){
   }
   gate.onchange=configure;
   form.addEventListener('input',event=>{
-    if(access.value==='quick'&&['path','limit','lifetime','deadline','password'].includes(event.target.name))reset();
+    if(temporaryAccess(access.value)&&['path','limit','lifetime','deadline','password'].includes(event.target.name))reset();
   });
   return configure;
 }
-function visitorCall(action,data={}){
-  return api('visitor/'+(state.local?'':'phone-')+action,data);
+function visitorCall(action,data={},timeout){
+  return api('visitor/'+(state.local?'':'phone-')+action,data,timeout);
 }
 async function visitorPermissions(it,info){
   if(!state.local||!it)return;
@@ -963,15 +974,17 @@ async function visitorForm(it){
   if(!waiting.isConnected)return;
   const direct=preview.addresses.filter(a=>a.ip!=='127.0.0.1');
   const quick=preview.quick&&!preview.managed&&!preview.quickReason;
+  const official=preview.official===true&&!preview.managed;
+  const chooseAccess=official&&!state.local&&!quick&&!direct.length;
   const files=preview.files.map(file=>`<li><span>${esc(file.path)}</span><small>${fileSize(file.size)}</small></li>`).join('');
   present('临时体验',`
     <form id="visitor-create" class="visitor-form" data-project="${esc(it.id)}" data-preview="${esc(preview.preview)}" autocomplete="off">
       <div class="summary">${emblem(it)}<div>${esc(it.name)}
         <small>访客用浏览器打开，无需配对或安装 App。</small>
       </div></div>
-      ${state.local?actionRow('visitor-permissions','phone','授权手机','按设备设置此项目的私网或公网分享权限',`data-id="${esc(it.id)}"`):'<p class="hint">保持电脑在线。手机生成的链接最长 24 小时，最多 20 人。</p>'}
+      ${state.local?actionRow('visitor-permissions','phone','授权手机','按设备设置此项目的私网或公网分享权限',`data-id="${esc(it.id)}"`):'<p class="hint">手机分享期间请保持电脑在线。有效期和人数以所选方式为准。</p>'}
       ${service?`<p class="hint">${preview.managed?'由栖台启动的服务仅支持本机和私网。公网体验请单独运行专用展示服务，再按端口接入。':
-        '请保持电脑和服务在线。朋友不在同一网络时，可选临时公网 HTTPS。'}</p>
+        '请保持电脑和服务在线。朋友不在同一网络时，可选公网 HTTPS。'}</p>
         ${field('path','访客进入后的首页',preview.path,'/demo/',512,'required autocapitalize="none" spellcheck="false"')}
         <p class="hint">以 / 开头，不含查询参数。服务项目不提供 ZIP 下载。</p>`:`<details class="visitor-files">
         <summary>查看可访问文件 · ${preview.files.length} 个 · ${fileSize(preview.size)} ${icon('down',17)}</summary>
@@ -979,15 +992,18 @@ async function visitorForm(it){
       </details>
       <p class="hint">只分享清单内的路径，同名文件修改后访客可看到新内容。请先检查是否含有私密资料。</p>`}
       <label class="field"><span>访客如何访问</span>
-        <select name="access" aria-describedby="visitor-network">
+        <select name="access" required aria-describedby="visitor-network">
+          ${chooseAccess?'<option value="" selected disabled>请选择访问方式</option>':''}
           ${state.local?'<option value="127.0.0.1">仅本机预览 · 用于测试</option>':''}
           ${direct.map(a=>`<option value="${esc(a.ip)}">${esc(a.label)} · ${esc(a.ip)}</option>`).join('')}
           ${service&&preview.managed?'':`<option value="quick" ${quick?(state.local?'':'selected'):'disabled'}>临时公网 HTTPS · ${quick?'Cloudflare':service||preview.quickReason?'暂不可用':'未找到 cloudflared'}</option>`}
+          ${official?'<option value="official">栖台官方 HTTPS · 内测</option>':''}
           ${service||!state.local?'':'<option value="fixed">专用 HTTPS 域名 · 已配置隧道</option>'}
         </select>
       </label>
       <p id="visitor-network" class="hint" role="status"></p>
-      ${!preview.managed&&!quick?`<p class="hint" id="service-quick-reason">${esc(preview.quickReason||'请在电脑上安装 cloudflared，确认系统能找到它，然后重启栖台。')}</p>`:''}
+      ${!official&&!preview.managed&&preview.officialReason?`<p class="hint" id="visitor-official-reason">${esc(preview.officialReason)}</p>`:''}
+      ${!preview.managed&&!quick&&!official?`<p class="hint" id="service-quick-reason">${esc(preview.quickReason||'请在电脑上安装 cloudflared，确认系统能找到它，然后重启栖台。')}</p>`:''}
       ${service?`<fieldset id="service-gate" disabled hidden aria-describedby="service-mode-info">
         <legend>访客验证方式</legend>
         <div>
@@ -1017,31 +1033,48 @@ async function visitorForm(it){
         <button type="submit" class="primary">生成体验链接</button></div>
     </form>`,'visitor-back','editor');
   const form=$('#visitor-create');
-  const {access,origin,publicConfirmed,serviceConfirmed}=form.elements;
+  const {access,origin,publicConfirmed,serviceConfirmed,download,limit,lifetime,deadline}=form.elements;
   if(serviceConfirmed)serviceConfirmed.required=true;
   bindLifetime(form);
   if(!state.local)form.elements.lifetime.value='900';
   const configureService=service?bindServiceAccess(form):null;
+  let wasOfficial=false;
   access.onchange=()=>{
-    const quick=access.value==='quick',fixed=access.value==='fixed';
+    const quick=temporaryAccess(access.value),fixed=access.value==='fixed',usingOfficial=access.value==='official';
     origin.closest('label').hidden=origin.disabled=!fixed;
     origin.required=fixed;
     $('#visitor-confirm').hidden=publicConfirmed.disabled=!(quick||fixed);
     publicConfirmed.required=quick||fixed;
     publicConfirmed.checked=false;
     if(service)configureService();
-    else bindVisitorLifetime(form,quick||!state.local);
-    if(!state.local){
-      const {limit}=form.elements;
-      limit.max='20';
+    else{
+      if(usingOfficial!==wasOfficial){
+        lifetime.value=usingOfficial||!state.local?'900':'3600';
+        deadline.value='';
+        limit.value=usingOfficial||!state.local?'1':'';
+      }
+      if(download){
+        if(usingOfficial)download.checked=false;
+        download.closest('label').hidden=download.disabled=usingOfficial;
+      }
+      bindVisitorLifetime(form,quick||!state.local);
+      limit.max='1000';
+      limit.required=false;
+      limit.placeholder='不限';
+    }
+    wasOfficial=usingOfficial;
+    if(!state.local||usingOfficial){
+      limit.max=usingOfficial?'10':'20';
       limit.required=!limit.disabled;
-      limit.placeholder='1 至 20';
+      limit.placeholder='1 至 '+limit.max;
       if(!limit.value)limit.value='1';
       if(service&&!quick)bindVisitorLifetime(form,true);
       $('button[type="submit"]',form).disabled=!access.value;
     }
     $('button[type="submit"]',form).textContent=access.value==='127.0.0.1'?'生成本机预览链接':'生成体验链接';
-    $('#visitor-network').textContent=!access.value?'没有可用网络。请在电脑检查手机访问与分享授权。':quick&&service?'访客用浏览器打开，无需安装栖台或加入私网。隧道断开后需要恢复并重发链接。':
+    $('#visitor-network').textContent=!access.value?(chooseAccess?'请选择访问方式并确认公开范围。':'没有可用网络。请在电脑检查手机访问与分享授权。'):
+      usingOfficial?'官方服务分配独立 HTTPS 地址，Cloudflare 转发访问请求。请保持电脑在线。内测最长 2 小时、最多 10 人，不提供打包下载。':
+      quick&&service?'访客用浏览器打开，无需安装栖台或加入私网。隧道断开后需要恢复并重发链接。':
       quick?'电脑与 Cloudflare 隧道需要保持在线，最长 24 小时。重启后需要恢复链接并重新发送。':
       fixed?'请为这个项目单独使用一个域名。创建后将隧道指向专用端口，保持原始 Host。':
       access.value==='127.0.0.1'?'仅这台电脑可用。发给朋友请改选同一私网或可用的公网方式。':
@@ -1053,14 +1086,19 @@ async function visitorForm(it){
 }
 async function visitorSave(form){
   const {access,origin,password,limit,download,publicConfirmed,serviceConfirmed}=form.elements;
-  const mode=['quick','fixed'].includes(access.value)?access.value:'direct';
+  const official=access.value==='official';
+  const mode=temporaryAccess(access.value)?'quick':access.value==='fixed'?'fixed':'direct';
   if(mode!=='direct'&&!publicConfirmed.checked)throw new Error('请先确认公网分享。');
   const publicService=!!serviceConfirmed&&mode==='quick';
   const single=publicService&&form.elements.serviceGate.value==='single';
   const data={id:form.dataset.project,preview:form.dataset.preview,mode,
     ip:mode==='direct'?access.value:'127.0.0.1',origin:mode==='fixed'?origin.value.trim():'',
     publicConfirmed:mode!=='direct'&&publicConfirmed.checked,ttl:visitorLifetime(form,mode==='quick'||!state.local,single),
-    password:single?'':password.value,limit:single?1:Number(limit.value),download:!!download?.checked};
+    password:single?'':password.value,limit:single?1:Number(limit.value),download:!official&&!!download?.checked};
+  if(official){
+    if(!Number.isInteger(data.limit)||data.limit<1||data.limit>10)throw new Error('官方内测链接请填写 1 至 10 位访客。');
+    data.provider='official';
+  }
   if(serviceConfirmed){
     if(!serviceConfirmed.checked)throw new Error('请确认端口上的服务适合分享。');
     if(!single&&password.value.trim().length<8)throw new Error('请设置至少 8 个字符的访问密码。');
@@ -1074,59 +1112,132 @@ async function visitorSave(form){
   await visitorChange('create',data,form);
 }
 
-const visitorStates={active:'分享中',offline:'未连接',expired:'已过期',revoked:'已撤销'};
+const visitorStates={pending:'等待公网生效',active:'分享中',offline:'未连接',expired:'已过期',revoked:'已撤销'};
 function visitorStatus(item){
   return item.expires&&item.expires<=Date.now()/1000&&item.status!=='revoked'?'expired':item.status;
 }
 function visitorSummary(row){
-  const status=visitorStates[visitorStatus(row)]||'未连接';
+  const status=row.status==='offline'&&row.phase==='failed'?'公网验证失败':visitorStates[visitorStatus(row)]||'未连接';
   const gate=row.kind==='service'&&row.mode==='quick'?(row.singleUse?' · 单人链接':' · 独立密码'):'';
-  return `${status} · ${visitorMode(row.mode,row.ip)}${gate} · ${row.count} 位访客`;
+  return `${status} · ${visitorMode(row.mode,row.ip,row.provider)}${gate} · ${row.count} 位访客`;
+}
+// Only poll the open view. Never retry a create request or request another device's links.
+function watchVisitors(update){
+  const frame=$('#dialog header'),local=state.local;
+  const current=()=>dialog.open&&frame.isConnected&&state?.local===local&&
+    (local||state.phoneVisitors)&&!dialog.dataset.submitting&&!$('[aria-busy=true]',dialog);
+  let busy=false;
+  inviteTimer=setInterval(async()=>{
+    if(document.hidden||busy||!current())return;
+    busy=true;
+    let items;
+    try{
+      ({items}=await visitorCall('list',{},10000));
+    }catch(error){
+      if(current()){
+        const message=$('#visitor-refresh-state');
+        message.hidden=false;
+        message.textContent=error.message==='PAIR'?'配对已失效，请重新连接电脑。':'暂时无法刷新，正在重试。请保持电脑在线。';
+        if(error.message==='PAIR')clearInterval(inviteTimer);
+      }
+      return;
+    }finally{busy=false;}
+    if(!current())return;
+    $('#visitor-refresh-state').hidden=true;
+    update(items);
+  },2500);
+}
+function visitorWaitingTime(seconds){
+  const n=Math.max(0,Math.floor(seconds)||0);
+  return n>=60?n%60?Math.floor(n/60)+' 分 '+n%60+' 秒':n/60+' 分钟':n+' 秒';
+}
+function visitorProgress(row){
+  const panel=$('#visitor-pending');
+  panel.dataset.phase=row.phase||'verify';
+  $('#visitor-phase').textContent=({dns:'等待公网域名解析',verify:'正在验证公网入口',retry:'正在重试公网连接'})[row.phase]||'正在准备公网链接';
+  $('#visitor-diagnostic').textContent=row.diagnostic||'公网验证通过后即可复制链接或扫码。';
+  $('#visitor-waited').textContent='已等待 '+visitorWaitingTime(row.waited);
 }
 async function visitorList(selected=''){
   if(!state.local&&!state.phoneVisitors)return;
   if(!dialog.open)present('体验链接','<p class="hint" role="status">正在读取体验链接…</p>');
   const frame=$('#dialog header');
-  const {items}=await visitorCall('list');
+  let items;
+  try{({items}=await visitorCall('list'));}
+  catch(error){
+    if(dialog.open&&frame?.isConnected)throw error;
+    return;
+  }
   if(!dialog.open||!frame?.isConnected||dialog.dataset.submitting)return;
   if(selected){
     const item=items.find(row=>row.id===selected);
     if(item){visitorDetail(item);return;}
   }
+  renderVisitorList(items);
+}
+function renderVisitorList(items){
+  const waiting=items.filter(row=>row.status==='pending');
   present('体验链接',`
     <div class="visitor-list-head"><h3>${state.local?'全部链接':'我发出的链接'} · ${items.length}</h3>${ib('visitor-list','sync','刷新链接列表')}</div>
+    ${waiting.length?'<p id="visitor-refresh-state" class="hint" role="status" hidden></p>':''}
     ${items.length?items.map(row=>actionRow('visitor-detail',visitorStatus(row)==='active'?'link':'recent',row.name,
       visitorSummary(row)+' · '+visitorTime(row.created)+' 创建',visitorAttr(row.id))).join(''):
       `<div class="empty welcome"><span class="welcome-icon">${icon('link',32)}</span><h3>还没有体验链接</h3>
         <p class="hint">打开在线项目右侧的「⋯」，选择「${state.local?'临时体验':'分享体验链接'}」。${state.local?'网站链接不支持临时体验。':'首次使用请在电脑「临时体验 → 授权手机」开启权限。'}</p></div>`}
     ${btn('home','grid','浏览我的项目','soft full')}`,page==='shares'?'shares':'settings','editor');
+  if(waiting.length)watchVisitors(next=>{
+    if(waiting.some(row=>!next.some(item=>item.id===row.id&&item.status==='pending'))){
+      const top=dialog.scrollTop;
+      renderVisitorList(next);
+      dialog.scrollTop=top;
+    }
+  });
 }
 function visitorDetail(row){
   const attr=visitorAttr(row.id);
   const status=visitorStatus(row),active=status==='active',offline=status==='offline';
   const it=byId(row.project),publicLink=row.mode!=='direct',service=row.kind==='service';
-  const quickService=service&&row.mode==='quick';
+  const quickService=service&&row.mode==='quick',official=row.mode==='quick'&&row.provider==='official';
   const visits=row.count+(row.limit?' / '+row.limit:'')+' 位访客 · 共进入 '+row.visits+' 次';
   const events=(row.events||[]).slice().sort((a,b)=>b.at-a.at).map(event=>
     `<li><span>${esc(event.action)}</span><time>${visitorTime(event.at)}</time></li>`).join('');
-  const expiry=status==='expired'?'已于 '+visitorTime(row.expires)+' 到期':visitorUntil(row.expires);
+  const pending=status==='pending',failed=offline&&row.phase==='failed';
+  const expiry=pending&&!row.expires?'验证通过后开始计时'+(row.duration?' · '+visitorWaitingTime(row.duration):''):
+    row.mode==='quick'&&!row.expires?'未生效':
+    status==='expired'?'已于 '+visitorTime(row.expires)+' 到期':visitorUntil(row.expires);
   const hint=row.mode==='fixed'?`请将 ${row.origin} 的专用隧道转发到 http://127.0.0.1:${row.port}，保留原始 Host。禁止转发栖台管理端口。`:
     quickService&&row.singleUse?'请私发完整链接。首个点「打开项目」的浏览器可用，其他浏览器不能进入。请保持电脑和服务在线。':
+    official?'请保持电脑在线。链接到期或连接中断后，请重新创建并私发新链接。':
     quickService?'请保持电脑、服务和隧道在线，恢复后请重新发送链接。':
     row.mode==='quick'?'临时公网链接需要保持电脑和隧道在线。重启或恢复后请重新复制。':
     row.ip==='127.0.0.1'?'仅限这台电脑预览，其他设备无法使用。':'访客需能访问所选网络。分享期间请保持电脑在线。';
   const onlyHere=!publicLink&&row.ip==='127.0.0.1';
   present(active?(onlyHere?'仅本机预览':'分享链接'):visitorStates[status]||'体验链接',`
-    <div class="visitor-meta-wrap" data-mode="${esc(row.mode)}" data-target="${service?esc(row.target):''}" data-managed="${!!row.managed}">
+    <div class="visitor-meta-wrap" data-status="${esc(status)}" data-mode="${esc(row.mode)}" data-target="${service?esc(row.target):''}" data-managed="${!!row.managed}">
       <div class="summary">${it?emblem(it):icon('link')}<div>${esc(row.name)}
         <small>${esc(visitorSummary(row))}</small></div>${ib('visitor-detail','sync','刷新访问记录','',attr)}</div>
+      ${pending?`<div id="visitor-pending" class="visitor-notice">
+        <strong id="visitor-phase" role="status"></strong>
+        <p id="visitor-diagnostic" class="hint"></p>
+        <small id="visitor-waited"></small>
+        <p class="hint">请保持电脑在线，无需重新生成。最多等待 15 分钟，可以先关闭此页，稍后到「${state.local?'体验链接':'我发出的体验链接'}」查看。</p>
+        <p id="visitor-refresh-state" class="hint" role="status" hidden></p>
+      </div>${actionRow('visitor-revoke','stop','撤销链接','停止等待并关闭本次分享',attr)}`:''}
       ${active&&row.url?`<div class="visitor-qr">
+        ${row.mode==='quick'?(row.verified?'<p class="hint" id="visitor-ready" role="status">创建时电脑已验证公网邀请页。访客手机能否打开，需在手机上确认。</p>':'<p class="hint">当前电脑端尚未验证公网入口，临时域名可能需要几分钟才生效。</p>'):''}
         ${row.ip==='127.0.0.1'&&!publicLink?'':`<canvas id="visitor-qr" aria-label="体验链接二维码"></canvas>`}
         <div class="visitor-url"><input aria-label="体验链接" id="visitor-url" ${onlyHere?'data-preview="true"':''} value="${esc(row.url)}" readonly>
           ${btn('visitor-copy','copy',onlyHere?'复制预览链接':'复制链接','primary')}</div>
+        ${publicLink?`<details class="visitor-files" id="visitor-open-help">
+          <summary>用微信打开${icon('down',17)}</summary>
+          <p class="hint">让好友用微信扫码，或点「复制链接」私发给好友。好友在聊天中点开原链接，确认项目名后点「打开项目」。只查看邀请页不占名额。</p>
+          <p class="hint">连接中断可在邀请页点「重新连接」。若链接不完整，请重新扫码或在邀请页粘贴原链接（含 # 后的内容）。</p>
+          <p class="hint">遇到风险提示请停止并核实来源。若网页一直空白，可用手机系统浏览器检查原链接。请勿转发打开后地址栏里的网址。</p>
+        </details>`:''}
         <p class="hint">${esc(hint)}${row.protected?' 请将密码单独告知访客。':''}</p>
       </div>`:''}
-      ${offline?`<p class="hint visitor-notice">链接目前不可访问。${row.fromPhone?'请重新创建并发送新链接。':service?'检查服务后恢复，并重新发送新链接。':row.mode==='quick'?'恢复后会生成新地址，请发给访客。':'请确认网络和访问地址可用后恢复。'}</p>`:''}
+      ${offline&&row.diagnostic?`<p id="visitor-diagnostic" class="hint" role="status">${esc(row.diagnostic)}</p>`:''}
+      ${offline?`<p class="hint visitor-notice">${failed?'公网验证失败。':'链接目前不可访问。'}${official||row.fromPhone||row.unpublished?'请重新创建并发送新链接。':service?'检查服务后恢复，并重新发送新链接。':row.mode==='quick'?'恢复后会生成新地址，请发给访客。':'请确认网络和访问地址可用后恢复。'}</p>`:''}
       ${row.mode==='fixed'&&['expired','revoked'].includes(status)?
         `<p class="hint visitor-notice">请在隧道服务中移除 ${esc(row.origin)} 对应的外部转发。</p>`:''}
       <dl class="visitor-meta">
@@ -1141,11 +1252,21 @@ function visitorDetail(row){
         ${events?`<ul class="visitor-events">${events}</ul>`:'<p class="hint">暂无访问记录</p>'}
       </details>
       ${quickService&&active?'<p class="hint">到期自动关闭。如需继续体验，请重新创建链接。</p>':''}
-      ${offline&&state.local&&!row.fromPhone?actionRow('visitor-resume','play','恢复分享','',attr):''}
-      ${active&&state.local&&!row.fromPhone&&!quickService?actionRow('visitor-update','recent','修改有效期','',attr):''}
-      ${active&&state.local&&!row.fromPhone?actionRow('visitor-rotate','sync','重新生成链接','原链接和旧访客会话将失效',attr):''}
-      ${active||offline?actionRow('visitor-revoke','stop','撤销链接','',attr):it?actionRow('visitor-share','add','创建新链接','',`data-id="${esc(it.id)}"`):''}
+      ${offline&&(official||row.unpublished)&&it?actionRow('visitor-share','add','创建新链接','',`data-id="${esc(it.id)}"`):''}
+      ${offline&&!official&&!row.unpublished&&state.local&&!row.fromPhone?actionRow('visitor-resume','play','恢复分享','',attr):''}
+      ${active&&!official&&state.local&&!row.fromPhone&&!quickService?actionRow('visitor-update','recent','修改有效期','',attr):''}
+      ${active&&!official&&state.local&&!row.fromPhone?actionRow('visitor-rotate','sync','重新生成链接','原链接和旧访客会话将失效',attr):''}
+      ${pending?'':active||offline?actionRow('visitor-revoke','stop','撤销链接','',attr):it?actionRow('visitor-share','add','创建新链接','',`data-id="${esc(it.id)}"`):''}
     </div>`,'visitor-list','editor');
+  if(pending){
+    visitorProgress(row);
+    watchVisitors(items=>{
+      const next=items.find(item=>item.id===row.id);
+      if(!next)renderVisitorList(items);
+      else if(next.status==='pending')visitorProgress(next);
+      else visitorDetail(next);
+    });
+  }
   if(active&&row.expires){
     const card=$('.visitor-meta-wrap');
     inviteTimer=setInterval(()=>{
@@ -1196,28 +1317,168 @@ async function visitorEdit(form){
   await visitorChange(op,data,form);
 }
 async function visitorChange(op,data,form){
-  if(dialog.dataset.submitting)return;
+  if(dialog.dataset.submitting||form.inert)return;
+  const creating=op==='create'&&data.mode==='quick';
   const submit=$('[type=submit]',form);
   const label=submit.textContent;
-  dialog.dataset.submitting='true';
-  dialog.oncancel=event=>event.preventDefault();
-  submit.textContent='正在处理…';
-  $('header',dialog).inert=true;
+  if(creating){
+    // Establishing the tunnel is bounded separately from background verification.
+    submit.textContent='正在建立公网隧道…';
+    form.insertAdjacentHTML('afterend',`<p id="visitor-creating" role="status" class="hint">正在建立公网隧道，通常需要几秒。关闭此页不会取消申请，请稍后在「${state.local?'体验链接':'我发出的体验链接'}」查看。</p>`);
+    $('#visitor-creating').scrollIntoView({block:'nearest'});
+  }else{
+    dialog.dataset.submitting='true';
+    dialog.oncancel=event=>event.preventDefault();
+    submit.textContent='正在处理…';
+    $('header',dialog).inert=true;
+  }
   form.inert=true;
   let result;
   try{
     result=await visitorCall(op,data);
+  }catch(error){
+    if(!dialog.open||!form.isConnected)return;
+    if(creating&&(error.offline||error.incomplete)){
+      throw new Error('未收到电脑的完整回复。请先点「管理链接」确认是否已创建，避免重复分享。');
+    }
+    throw error;
   }finally{
-    delete dialog.dataset.submitting;
-    dialog.oncancel=null;
+    if(!creating){
+      delete dialog.dataset.submitting;
+      dialog.oncancel=null;
+    }
     if(form.isConnected){
-      $('header',dialog).inert=false;
+      if(creating)$('#visitor-creating')?.remove();
+      else $('header',dialog).inert=false;
       form.inert=false;
       submit.textContent=label;
     }
   }
-  if(form.isConnected)visitorDetail(result.item);
+  if(dialog.open&&form.isConnected)visitorDetail(result.item);
 }
+
+const feedbackURL='https://feedback.rehtd.top/';
+function feedbackEntry(){
+  return android?btn('feedback',null,'使用反馈与建议','quiet full'):
+    '<a class="feedback-link" href="'+feedbackURL+'" rel="noopener noreferrer" target="_blank">使用反馈与建议 ↗</a>';
+}
+function feedbackPanel(back='settings'){
+  if(android){
+    location.href=android.feedback===true?'qitai://feedback':'qitai://browser?url='+encodeURIComponent(feedbackURL);
+    return;
+  }
+  const local=state?.local===true;
+  const diagnostic=local?{
+    edition:state.bundled?'bundle':'source',access:state.address?'on':'off',
+    paired:!!state.devices?.length,hasProjects:!!state.items?.length
+  }:null;
+  const hint=local?[diagnostic.edition==='bundle'?'电脑安装包':'电脑源码版',experience.platform()==='windows'?'Windows':'其他系统',
+    experience.version()&&'v'+experience.version(),diagnostic.access==='on'?'手机访问已开启':'手机访问未开启',
+    diagnostic.paired?'已有配对':'无配对',diagnostic.hasProjects?'已有项目':'暂无项目'].filter(Boolean).join(' · '):'';
+  present('使用反馈与建议','<div class="help"><p>无需注册。可以告诉我们使用结果、提出建议或评分。提交后请保存私人回执，用它查询回复或撤回反馈。</p></div>'+
+    (local?'<label class="check"><input id="include-context" type="checkbox"><span>在反馈页预填版本与脱敏诊断<small>'+esc(hint)+'</small></span></label>'+
+    '<p class="hint">勾选后，上述信息会随网址片段交给反馈页，在那里可以移除。提交时需再次勾选才会附上诊断。不会附加日志、项目名、地址或配对码。</p>':'')+
+    '<a id="open-feedback" class="feedback-link primary" href="'+feedbackURL+'" rel="noopener noreferrer" target="_blank">打开反馈页 ↗</a>'+
+    '<p class="hint">由栖台官方维护，提交后最多保存 90 天。如果无法打开，可到 <a href="https://github.com/rehtd/Qitai/issues/new/choose" rel="noopener noreferrer" target="_blank">GitHub 公开反馈 ↗</a>。请先移除个人信息。</p>',back);
+  if(local)$('#include-context').onchange=event=>{
+    const context={platform:experience.platform(),version:experience.version(),diagnostic};
+    $('#open-feedback').href=feedbackURL+(event.target.checked?'#context='+encodeURIComponent(JSON.stringify(context)):'');
+  };
+}
+// Opt-in, per-browser milestones. No client storage or request is created by default.
+// Android owns its separate consent, timers and identifier in native settings.
+const experience=(()=>{
+  const key='experience-v1',idPattern=/^[0-9a-f]{32}$/;
+  const day=()=>Math.floor((Date.now()+28800000)/86400000);
+  const platform=()=>/^Win/.test(navigator.platform)?'windows':'other';
+  const version=()=>/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(state?.version)?state.version:'';
+  function read(){
+    try{
+      const s=JSON.parse(preferences.get(key));
+      if(!s||typeof s.active!=='boolean'||!idPattern.test(s.client)||!Number.isSafeInteger(s.born))return null;
+      if(!s.sent||typeof s.sent!=='object')return null;
+      return s;
+    }catch{return null;}
+  }
+  function save(value){
+    const raw=value?JSON.stringify(value):'';
+    preferences.set(key,raw);
+    return preferences.get(key)===raw;
+  }
+  function fresh(){
+    const client=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+    return {client,born:day(),active:true,sent:{}};
+  }
+  let queue=Promise.resolve();
+  function ordered(job){
+    // Serialize writes across desktop tabs where available so an in-flight event
+    // finishes before the corresponding delete, even on a slow connection.
+    queue=queue.then(()=>navigator.locks?navigator.locks.request('qitai-experience',job):job()).catch(()=>false);
+    return queue;
+  }
+  function record(event){
+    if(android||!state?.local||!read()?.active)return;
+    ordered(async()=>{
+      let s=read();
+      if(!s?.active)return;
+      const today=day();
+      if(today-s.born>=30||today<s.born){
+        const old=s;
+        s=fresh();
+        // Keep the retired key locally only for deletion of unexpired events.
+        if(today-old.born<60)s.retired=old.client;
+        if(!save(s))return;
+      }
+      const kind=event==='launch'&&s.born<today?'return':event;
+      if(s.sent[kind]===today)return;
+      // Claim before navigation. The keepalive response may arrive after this document is gone.
+      // Never replay a milestone automatically if delivery is uncertain.
+      s.sent[kind]=today;
+      if(save(s))await api('experience/event',{client:s.client,event:kind,platform:platform(),version:version(),os:''},14000);
+    });
+  }
+  function observe(previous,next){
+    if(android||!next.local||!read()?.active)return;
+    if(!previous?.local){record('launch');return;}
+    if(next.items.some(i=>!previous.items.some(p=>p.id===i.id)))record('add');
+    if(next.devices?.some(d=>!previous.devices?.some(p=>p.id===d.id)))record('pair');
+  }
+  function panel(message=''){
+    if(android?.feedbackStats===true){location.href='qitai://feedback-stats';return;}
+    if(android||!state?.local)return;
+    const s=read();
+    const label=!s?'已关闭':s.active?'已开启':'已停止统计，待删除记录';
+    present('匿名使用统计','<div id="stats-panel" class="help"><h3>'+label+'</h3>'+
+      '<p>自愿参加，默认关闭。开启后帮助我们了解有多少人能顺利添加项目、配对和打开入口。是否参加都不影响使用或提交反馈。</p>'+
+      '<p>仅在此浏览器生效。通过电脑端向 feedback.rehtd.top 发送启动、添加项目、配对成功、打开入口和再次使用等事件，以及平台、栖台版本和随机标识。每天每类最多一次，开启时计一次启动。</p>'+
+      '<p>不发送项目名、文件、地址、配对凭据或操作内容。网络服务会收到连接 IP。随机标识每 30 天更换，事件保留 30 个自然日。撤回将停止发送并申请删除关联记录。清除浏览器数据后无法再关联删除。</p></div>'+
+      (message?'<p class="hint" role="status">'+esc(message)+'</p>':'')+
+      (s?btn('stats-off',null,s.active?'关闭并删除统计记录':'重试删除统计记录','soft full'):btn('stats-on',null,'自愿开启匿名统计','primary full')),'settings');
+  }
+  async function change(enabled){
+    if(android||!state?.local)return;
+    let s=read();
+    if(enabled){
+      if(s)return panel();
+      if(!save(fresh()))return panel('浏览器无法保存选择，未开启统计。');
+      record('launch');
+      return panel('可随时回到这里关闭。');
+    }
+    if(!s)return panel();
+    s.active=false;
+    if(!save(s))return panel('无法保存关闭选择，请检查浏览器存储权限后重试。');
+    const anchor=$('#stats-panel');
+    const ok=await ordered(async()=>{
+      for(const client of [s.client,s.retired].filter(id=>idPattern.test(id))){
+        if((await api('experience/forget',{client},14000)).ok!==true)return false;
+      }
+      if(read()?.client===s.client)return save(null);
+      return true;
+    });
+    if(anchor?.isConnected&&dialog.open)panel(ok?'统计记录已删除。':'已停止发送，删除未确认。网络恢复后请重试删除。');
+  }
+  return {platform,version,observe,record,panel,change,status:()=>read()?.active?'已开启':read()?'等待删除':'已关闭'};
+})();
 
 function settings(){
   const local=state.local;
@@ -1225,6 +1486,9 @@ function settings(){
   const common=[
     local&&actionRow('connect','qr','连接手机',state.address?'已开启 · '+state.address:'扫码配对，使用同一个项目库'),
     local&&window.QitaiOps&&actionRow('support','monitor','连接诊断与反馈','排查配对与手机访问，复制脱敏报告'),
+    actionRow('feedback','heart','使用反馈与建议','免注册反馈、评分、查询回复或撤回'),
+    local&&state.feedbackAdmin===true&&actionRow('feedback-admin','inbox','反馈管理','查看反馈、回复和使用统计'),
+    (local&&!android||android?.feedbackStats===true)&&actionRow('stats','chart','匿名使用统计',android?'管理本机统计授权':'自愿参加 · '+experience.status()),
     local&&actionRow('visitor-list','link','体验链接','查看、复制或撤销给好友的临时分享链接'),
     !local&&state.phoneVisitors&&actionRow('visitor-list','link','我发出的体验链接','管理这台设备分享给好友的访问链接'),
     personalUpgrade()&&actionRow('personal-upgrade','downloads','迁移到新栖台','通过升级助手保留原配对与使用记录'),
@@ -1280,6 +1544,7 @@ function settings(){
   const keywords={
     'visitor-list':'访客 好友 朋友 分享体验链接 临时体验 公网 撤销 授权',
     support:'故障 诊断 报告 反馈 配对 帮助 连不上',
+    feedback:'建议 问题 反馈 回执',stats:'隐私 撤回 统计 关闭 参加',
     connect:'二维码 扫码 安卓 手机 配对 连接 局域网 Wi-Fi',
     'remote-guide':'异地 外网 Tailscale 组网 远程',
     'native-update':'下载 新版 APK 升级 更新',
@@ -1467,7 +1732,7 @@ function pairScreen(message=''){
   if(supportsOffline){localLibrary('pair');return;}
   state=null;seen='';
   if(android){
-    shell.innerHTML=`<div class="gate"><div><img src="/icon.svg" width="55" alt=""><h1>需要重新配对</h1><p>请在电脑上生成新的配对码。</p>${btn('native-connect','phone','重新连接电脑','primary full')}</div></div>`;
+    shell.innerHTML=`<div class="gate"><div><img src="/icon.svg" width="55" alt=""><h1>需要重新配对</h1><p>请在电脑上生成新的配对码。</p>${btn('native-connect','phone','重新连接电脑','primary full')}${feedbackEntry()}</div></div>`;
     return;
   }
   shell.innerHTML=`<div class="gate"><div><img src="/icon.svg" width="55" height="55" alt=""><h1>连接栖台</h1>
@@ -1475,7 +1740,7 @@ function pairScreen(message=''){
     <p class="pair-host">当前地址 · ${esc(location.host)}</p>
     <form id="pair-form"><input aria-label="配对码" aria-describedby="pair-msg" inputmode="numeric" maxlength="24" required placeholder="0000 0000" autocomplete="one-time-code">
       <button class="primary full">连接此设备</button></form>
-    <p id="pair-msg" role="alert">${esc(message)}</p></div></div>`;
+    <p id="pair-msg" role="alert">${esc(message)}</p>${feedbackEntry()}</div></div>`;
   const field=$('#pair-form input');
   field.oninput=()=>{
     field.removeAttribute('aria-invalid');
@@ -1588,6 +1853,7 @@ async function handle(button){
       const message=setTimeout(()=>notice("正在打开「"+it.name+"」…"),400);
       try{
         const url=await projectUrl(it);
+        experience.record('open');
         dialog.close();
         location.assign(android&&(it.format==='PDF'||it.kind==='link')?'qitai://browser?url='+encodeURIComponent(url):url);
       }catch(e){
@@ -1653,7 +1919,11 @@ async function handle(button){
         <h3>让手机访问</h3><p>配对手机可以使用允许访问的项目。请在可信网络配对并核对电脑指纹。局域网 HTTP 流量可能被同网其他人看到。电脑「连接手机」可移除设备。</p>
         <h3>链接能打开什么</h3><p>静态体验会提供预览清单中的资源。后端体验会开放整个服务端口，包括可能修改数据的接口。公网临时链接经 Cloudflare 转发，请只使用演示数据，勿分享管理后台。</p>
         <p>到设置里的体验链接列表撤销。已保存的副本、下载和已发生的操作无法收回。</p>
-        <h3>诊断和更新</h3><p>诊断报告在本机生成，确认后自行复制和发送。选择外部网站、联网更新或第三方服务时，对应服务会收到请求。关闭手机访问不会删除原项目和离线副本。</p></div>`,'settings');break;
+        <h3>诊断和更新</h3><p>诊断报告在本机生成，确认后自行复制和发送。选择外部网站、联网更新或第三方服务时，对应服务会收到请求。关闭手机访问不会删除原项目和离线副本。</p><h3>使用反馈</h3><p>反馈自愿提交，可凭回执撤回。匿名使用统计独立授权，默认关闭，可在当前设备设置中撤回。</p></div>`,'settings');break;
+    case 'feedback':feedbackPanel(button.dataset.back);break;
+    case 'feedback-admin':if(state.local&&state.feedbackAdmin===true)window.open('/feedback-admin/','_blank','noopener,noreferrer');break;
+    case 'stats':experience.panel();break;
+    case 'stats-on':case 'stats-off':await experience.change(key==='stats-on');break;
     case 'support-connect':if(state.local)await connect(false);break;
     case 'support':if(state.local&&window.QitaiOps)await window.QitaiOps.support(button.dataset.back);break;
     case 'guide-demo':case 'guide-hide':case 'guide-edit':case 'guide-pair':
@@ -1761,7 +2031,7 @@ async function poll(){
     }
     if(e.message==='PAIR'){fail(e);return;}
     $('.host')?.classList.add('offline');
-    if(!$('.offline-banner')) $('main')?.insertAdjacentHTML('afterbegin','<div class="offline-banner">无法连接电脑，正在重试…</div>');
+    if(!$('.offline-banner')) $('main')?.insertAdjacentHTML('afterbegin','<div class="offline-banner">无法连接电脑，正在重试…'+feedbackEntry()+'</div>');
     return;
   }finally{polling=false;}
   // Never overwrite a newer refresh or report a rendering error as a network outage.
@@ -1799,7 +2069,7 @@ async function init(){
   }
   catch(e){
     if(e.message==='PAIR'){pairScreen();return;}
-    shell.innerHTML=`<div class="loading"><img src="/icon.svg" width="52" alt="">${esc(e.message)}${btn('retry',null,'重试','primary')}${android?btn('native-connect','monitor','更换电脑地址','soft')+btn('native-update','phone',android.appVersion?'应用更新 · '+android.appVersion:'应用更新 · v'+android.version,'quiet'):''}</div>`;
+    shell.innerHTML=`<div class="loading"><img src="/icon.svg" width="52" alt="">${esc(e.message)}${btn('retry',null,'重试','primary')}${android?btn('native-connect','monitor','更换电脑地址','soft')+btn('native-update','phone',android.appVersion?'应用更新 · '+android.appVersion:'应用更新 · v'+android.version,'quiet'):''}${feedbackEntry()}</div>`;
   }
 }
 // Keep navigation in memory only. Never carry pairing keys, HTML or a pending write across origins.

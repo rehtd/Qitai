@@ -23,8 +23,10 @@ MODULES = """inbox inbox_sources messages brief_sources backups catalog desktop 
 compatibility entry_hints operations profiles quality releases server services share_files smart static_apps tunnels share_station
 sharing/__init__ sharing/protocol sharing/store sharing/origins sharing/delivery
 sharing/station sharing/client sharing/source sharing/nearby sharing/publisher sharing/receiver sharing/center
-visitor_http visitors visitor_service phone_visitors migration progress discovery distribution welcome local_ports""".split()
+visitor_http visitors visitor_service visitor_probe phone_visitors migration progress discovery distribution welcome local_ports
+official official_quota feedback""".split()
 RESOURCES = """
+web/feedback-admin/index.html web/feedback-admin/dashboard.js web/feedback-admin/dashboard.css
 sharing/assets/index.html sharing/assets/gate.js sharing/assets/gate.css web/exchange.js web/exchange.css web/welcome25.css web/diagnostics25.css
 web/inbox.css web/inbox.js web/inbox-bridge.js web/inbox-admin.js web/app.js web/apple.png web/desktop.css web/desktop.js web/harbor.svg web/icon.svg web/index.html
 web/manifest.webmanifest web/music.svg web/operations.js web/quality.js web/smart.js web/style.css
@@ -186,6 +188,7 @@ def verify(folder):
 import sys
 from pathlib import Path
 import aiohttp, cryptography, psutil, desktop, server, qitai_windows, network, share_station
+import visitor_probe, official, official_quota
 from sharing.station import ASSETS
 assert all((ASSETS / name).is_file() for name in ("index.html", "gate.css", "gate.js"))
 assert all((desktop.ROOT / "web" / name).is_file() for name in ("exchange.js", "exchange.css"))

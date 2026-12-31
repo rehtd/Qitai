@@ -387,6 +387,9 @@ dialog #toast{position:sticky;bottom:12px;margin:0 auto;left:auto;transform:none
 
 /* Setup, pairing and searchable settings, shared with the signed mobile UI. */
 .first-project .welcome-actions .primary{min-height:48px}
+.feedback-link{display:flex;align-items:center;justify-content:center;min-height:46px;margin:9px 0;font-size:.91rem;text-decoration:none;font-weight:600}
+.feedback-link:not(.primary){color:var(--accent)}
+.feedback-link.primary{color:white;border-radius:12px}
 .gate .pair-host{color:var(--accent);font-size:.84rem;overflow-wrap:anywhere}
 #pair-form [aria-invalid=true]{border-color:var(--danger)}
 #pair-msg:empty{margin:0}

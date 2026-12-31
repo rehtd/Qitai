@@ -2,11 +2,11 @@
 
 ## 安装与配对
 
-V2.3 起，公开发行一个栖台 App。Android 8.0 及更高版本可用。沿用原通用版的包名 `cn.qitai.universal` 和文件名 `Qitai-Universal.apk`，V2.5.0 的 versionCode 为 12。原专属版的 `cn.qitai.hub` 仅提供一次迁移助手，versionCode 为 11。已有用户请先读[迁移步骤和数据范围](../docs/v2.3.md)。
+V2.3 起，公开发行一个栖台 App。Android 8.0 及更高版本可用。沿用原通用版的包名 `cn.qitai.universal` 和文件名 `Qitai-Universal.apk`，V2.7.0 的 versionCode 为 14。原专属版的 `cn.qitai.hub` 仅提供一次迁移助手，versionCode 为 13。已有用户请先读[迁移步骤和数据范围](../docs/v2.3.md)。
 
-## V2.5 官方测试版
+## V2.7 官方测试版
 
-[下载通用版 APK](https://github.com/rehtd/Qitai/releases/download/v2.5.0/Qitai-Universal.apk) 后可在 Android 8.0+ 上安装。原通用版请保留应用与数据，核对签名后覆盖安装。测试版电脑端可在「设置 → 版本与下载」选择包含公开测试版的渠道。安卓系统仍要求用户确认安装。
+[下载通用版 APK](https://github.com/rehtd/Qitai/releases/download/v2.7.0/Qitai-Universal.apk) 后可在 Android 8.0+ 上安装。原通用版请保留应用与数据，核对签名后覆盖安装。测试版电脑端可在「设置 → 版本与下载」选择包含公开测试版的渠道。安卓系统仍要求用户确认安装。
 
 本仓库直接构建的 APK 默认不配置发行方。官方 APK 额外支持主动选择「发行方」，只从 `https://rehtd.github.io/Qitai/ui` 获取独立签名的界面包。它和配对电脑的界面包、原生 APK 分别验证。已配对的手机可在「设置 → 应用更新」选择自己的来源，遇到异常可切回内置界面。
 

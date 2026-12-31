@@ -25,6 +25,7 @@ sys.path.insert(0, str(ROOT))
 import server
 
 HOST = "guest.example.com"
+CHAT_UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Mobile Safari/537.36 MicroMessenger/8.0.60"
 
 
 def fixture_context(folder, domains=()):
@@ -93,6 +94,21 @@ async def tls_proxy(context, relay):
         await task
 
 
+def local_probe(folder, address):
+    # Use the disposable TLS proxy rather than resolving a real provider name.
+    trust = ssl.create_default_context(cafile=str(folder / "loopback.pem"))
+
+    async def verify(origin, challenge, on_verify):
+        on_verify()
+        async with aiohttp.ClientSession() as client:
+            async with client.get("https://" + address + "/_qitai/", ssl=trust,
+                                  headers={"X-Qitai-Probe": challenge}, allow_redirects=False) as reply:
+                assert reply.status == 200 and reply.headers["X-Qitai-Probe"] == challenge
+                assert await reply.read() == (ROOT / "guest" / "index.html").read_bytes()
+                return "ready"
+    return verify
+
+
 async def exercise(hub, site, folder):
     item = hub.lib.build(dict(kind="static", path=str(site), name="TLS 示例", shared=False), True)
     hub.lib.replace(item)
@@ -102,14 +118,80 @@ async def exercise(hub, site, folder):
         browser = await pw.chromium.launch(args=["--ignore-certificate-errors-spki-list=" + pin])
         try:
             for mode in ("fixed", "quick"):
-                await check(browser, hub, context, item, preview, mode)
+                await check(browser, hub, context, item, preview, mode, folder)
                 if mode == "fixed":
                     preview = await hub.visitors.preview({"id":item["id"]})
         finally:
             await browser.close()
 
 
-async def check(browser, hub, context, item, preview, mode):
+async def check_mobile_invite(browser, link, site, observations):
+    """Mobile browser emulation only. Real messaging clients have separate network policies."""
+    page = await browser.new_page(
+        viewport={"width": 350, "height": 740}, is_mobile=True, has_touch=True,
+        user_agent=CHAT_UA)
+    page.set_default_timeout(6500)
+    clean, secret = link.split("#")
+    faults, actions, requests = [], [], []
+    page.on("pageerror", lambda e: faults.append(str(e)))
+    page.on("request", lambda req: requests.append(req.url))
+    await page.add_init_script("Object.defineProperty(window, 'AbortController', {value: undefined})")
+
+    async def info(route):
+        actions.append("info")
+        if len(actions) in (1, 3):
+            await route.abort("connectionfailed")
+        elif len(actions) == 4:
+            await route.fulfill(status=503, body="Temporarily unavailable")
+        else:
+            await route.continue_()
+
+    await page.route("**/_qitai/info", info)
+    try:
+        # Simulate a chat link with tracking parameters, and a dropped first read.
+        await page.goto(clean + "?from=singlemessage#" + secret + "&isappinstalled=0")
+        await expect(page.locator("#gate")).to_be_visible()
+        assert page.url == clean and len(actions) == 2
+        await page.goto(link + "?from=timeline&scene=1")
+        await expect(page.locator("#retry")).to_be_visible()
+        assert page.url == clean and len(actions) == 4
+        await page.locator("#retry").click()
+        await expect(page.locator("#gate")).to_be_visible()
+        assert len(actions) == 5 and page.url == clean
+        assert not await page.context.cookies()
+        assert secret not in await page.evaluate("JSON.stringify([history.state, localStorage, sessionStorage])")
+
+        # The invitation must never be taken from an HTTP parameter or another site.
+        await page.reload()
+        await expect(page.locator("#recover")).to_be_visible()
+        await page.locator("#original").fill("https://other.invalid/_qitai/#" + secret)
+        await page.locator("#recover button").click()
+        await expect(page.locator("#error")).to_contain_text("同一")
+        assert len(actions) == 5 and await page.locator("#original").input_value() == ""
+        await page.locator("#original").fill(link)
+        await page.locator("#recover button").click()
+        await expect(page.locator("#gate")).to_be_visible()
+        assert len(actions) == 6 and await page.locator("#original").input_value() == ""
+        await page.goto(clean + "#" + secret + "x")
+        await expect(page.locator("#recover")).to_be_visible()
+        assert len(actions) == 6
+        # A syntactically valid but wrong token must fail once, with no automatic retry.
+        changed = ("A" if secret[0] != "A" else "B") + secret[1:]
+        await page.goto(clean + "#" + changed)
+        await expect(page.locator("#error")).to_contain_text("链接无效")
+        await expect(page.locator("#retry")).to_be_hidden()
+        assert len(actions) == 7
+        assert not any(secret in url for url in requests)
+        assert not any(path == "/_qitai/enter" for path, _ in observations)
+        assert site.row["count"] == site.row["visits"] == 0
+        assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert not faults, faults
+    finally:
+        await page.close()
+    print("PASS simulated in-app browser: link suffixes, retry, manual recovery and preview isolation")
+
+
+async def check(browser, hub, context, item, preview, mode, folder):
     from unittest.mock import patch
     public = {}
     observations = []
@@ -117,7 +199,7 @@ async def check(browser, hub, context, item, preview, mode):
     async def relay(request, client):
         assert request.host == public["local"]
         headers = {k:v for k,v in request.headers.items()
-                   if k.lower() in {"origin","range","cookie","x-qitai-guest","content-type"}}
+                   if k.lower() in {"origin","range","cookie","x-qitai-guest","content-type","x-qitai-probe"}}
         # No browser DNS or proxy overrides. Emulate the outward hostname at this
         # loopback-only TLS boundary, preserving the viewer's same-origin check.
         if "Origin" in headers:
@@ -129,7 +211,7 @@ async def check(browser, hub, context, item, preview, mode):
             async with client.request(request.method, url, headers=headers,
                                       data=await request.read(), allow_redirects=False) as response:
                 returned = {k:v for k,v in response.headers.items()
-                            if k.lower() in {"content-type","set-cookie","cache-control","content-security-policy"}}
+                            if k.lower() in {"content-type","set-cookie","cache-control","content-security-policy","x-qitai-probe"}}
                 observations.append((request.path, response.status))
                 return web.Response(status=response.status, headers=returned, body=await response.read())
         except aiohttp.ClientError:
@@ -137,7 +219,7 @@ async def check(browser, hub, context, item, preview, mode):
 
     async with tls_proxy(context, relay) as port:
         public["local"] = f"127.0.0.1:{port}"
-        public["authority"] = f"{HOST}:8443" if mode=="fixed" else HOST
+        public["authority"] = f"{HOST}:8443" if mode=="fixed" else "guest-test.trycloudflare.com"
         origin = "https://" + public["authority"]
 
         class LocalTunnel:
@@ -151,13 +233,24 @@ async def check(browser, hub, context, item, preview, mode):
             async def close(self):
                 self.running = False
 
-        with patch("visitors.QuickTunnel",LocalTunnel):
+        with (patch("visitors.QuickTunnel", LocalTunnel),
+              patch("visitors.probe", local_probe(folder, public["local"]))):
             options = dict(id=item["id"],preview=preview["preview"],mode=mode,origin=origin,
                            ttl=900,publicConfirmed=True,password="sample",limit=1)
             row = (await hub.visitors.api("create",options))["item"]
             public["upstream"] = "127.0.0.1:" + str(row["port"])
+            if mode == "quick":
+                assert row["status"] == "pending" and not row["url"]
+                site = hub.visitors.live[row["id"]]
+                await asyncio.wait_for(asyncio.shield(site.verifier), 5)
+                row = hub.visitors.public(site.row)
+                assert row["status"] == "active" and row["count"] == 0
             assert row["origin"] == origin and row["port"] != hub.port
-            page = await browser.new_page(viewport={"width":375,"height":760})
+            if mode == "quick":
+                link = row["url"].replace(origin, "https://" + public["local"])
+                await check_mobile_invite(browser, link, site, observations)
+            page = await browser.new_page(viewport={"width":375,"height":760},
+                                          **({"is_mobile": True, "user_agent": CHAT_UA} if mode == "quick" else {}))
             page.set_default_timeout(6500)
             response = await page.goto(row["url"].replace(origin, "https://" + public["local"]))
             assert response.status==200, (response.status, observations)
@@ -209,7 +302,7 @@ async def check_service(hub, folder):
         if "Origin" in request.headers:
             assert request.headers["Origin"] == "https://" + state["loopback"]
         headers = {k: v for k, v in request.headers.items()
-                   if k.lower() in {"origin", "cookie", "content-type", "x-qitai-guest", "sec-fetch-site"}}
+                   if k.lower() in {"origin", "cookie", "content-type", "x-qitai-guest", "sec-fetch-site", "x-qitai-probe"}}
         if "Origin" in headers:
             headers["Origin"] = origin
         headers["X-Forwarded-Proto"] = "https"
@@ -236,7 +329,7 @@ async def check_service(hub, folder):
                 returned = [(k, v.replace("wss://" + domain, "wss://" + state["loopback"])
                              if k.lower() == "content-security-policy" else v) for k, v in res.headers.items()
                             if k.lower() in {"content-type", "set-cookie", "cache-control",
-                                             "content-security-policy", "referrer-policy", "location"}]
+                                             "content-security-policy", "referrer-policy", "location", "x-qitai-probe"}]
                 return web.Response(status=res.status, body=await res.read(), headers=returned)
         except (aiohttp.ClientError, OSError):
             return web.Response(status=502)
@@ -247,7 +340,9 @@ async def check_service(hub, folder):
         state["loopback"] = f"127.0.0.1:{edge}"
         browser = await pw.chromium.launch(args=["--ignore-certificate-errors-spki-list=" + pin])
         try:
-            with patch("visitors.cloudflared_available", return_value=True), patch("visitors.QuickTunnel", LocalTunnel):
+            with (patch("visitors.cloudflared_available", return_value=True),
+                  patch("visitors.QuickTunnel", LocalTunnel),
+                  patch("visitors.probe", local_probe(folder, state["loopback"]))):
                 owner = await browser.new_page(viewport=dict(width=1200, height=800))
                 owner.set_default_timeout(9000)
                 await owner.goto(f"http://127.0.0.1:{hub.port}/")
@@ -268,7 +363,8 @@ async def check_service(hub, folder):
                 assert link.startswith(origin + "/_qitai/#")
                 assert not hub.state["devices"] and not hub.state["address"]
                 assert not hub.state["items"][-1]["shared"]
-                phone = await browser.new_page(viewport=dict(width=375, height=780), is_mobile=True)
+                phone = await browser.new_page(viewport=dict(width=375, height=780), is_mobile=True,
+                                               user_agent=CHAT_UA)
                 link = link.replace(origin, "https://" + state["loopback"])
                 await phone.goto(link)
                 await expect(phone.locator("#context")).to_contain_text("一个浏览器")

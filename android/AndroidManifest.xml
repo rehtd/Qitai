@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="cn.qitai.hub" android:versionCode="11" android:versionName="2.5.0">
+    package="cn.qitai.hub" android:versionCode="13" android:versionName="2.7.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- WebView's audio device selector needs both. The project prompt and

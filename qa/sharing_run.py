@@ -13,7 +13,7 @@ import tempfile
 import time
 from xml.etree import ElementTree
 
-from android_device import Emulator, ROOT
+from android_device import Emulator, ROOT, release_apk
 from android_run import HOST, require
 from library import Library
 from sharing.publisher import Publisher
@@ -342,7 +342,7 @@ def main():
         work = Path(tmp).resolve()
         d = Emulator(work,"cn.qitai.universal")
         d.virtual_mic = True
-        apk = ROOT/"dist/Qitai-Universal.apk"
+        apk = release_apk()
         if os.environ.get("QITAI_QA_RELEASE_APK") != "1":
             apk = work/"demo.apk"
             result = subprocess.run([sys.executable, "-B", ROOT/"android/build.py", "--data-dir",

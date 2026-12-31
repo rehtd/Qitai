@@ -96,6 +96,7 @@ h3{font-size:19px;margin:0 0 4px}
 .packages a{font-size:24px;justify-content:space-between;color:var(--green);padding:18px 10px;border-bottom:1px solid var(--line)}
 .packages span{font-size:19px;font-weight:650}
 .packages small{display:block;margin-top:2px;font-weight:400}
+.get .feedback{padding:12px 14px;background:#e9f3ed;border-radius:12px;font-size:15px;color:var(--muted)}
 .faq,footer{border-top:1px solid var(--line)}
 .faq h2{font-size:30px}
 details{border-bottom:1px solid var(--line)}
@@ -170,6 +171,7 @@ footer strong{margin-right:auto}
  footer strong{width:100%}
  footer .wrap{gap:14px}
 }
+@media(max-width:455px){nav .repo{display:none}}
 @media(max-width:360px){
  .brand span{display:none}
  .large,.outline{padding:0 12px}

@@ -20,3 +20,5 @@ button:disabled{opacity:.6;cursor:wait}
 #download:hover{background:#dbeee7}
 :focus-visible{outline:3px solid #12958177;outline-offset:3px}
 #error{margin-top:15px;color:#a43921}
+
+#retry,#recover button{display:block;margin-top:16px}

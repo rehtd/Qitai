@@ -16,7 +16,7 @@ from unittest.mock import patch
 from xml.etree import ElementTree
 
 from aiohttp import web
-from android_device import Emulator, ROOT, build
+from android_device import Emulator, ROOT, release_apk, build
 import server
 from releases import WEB_FILES, web_asset
 
@@ -206,12 +206,14 @@ class Scenario:
         # one-time code as a readiness probe. Check the public health endpoint instead.
         require(d.owned(), "仅允许在本次创建的临时 AVD 检查网络。")
         port = self.hub.port
-        cmd = (f"printf 'GET /health HTTP/1.1\\r\\nHost: {HOST}:{port}\\r\\n"
-               f"Connection: close\\r\\n\\r\\n' | toybox nc -w 3 {HOST} {port} 2>/dev/null || true")
+        # Keep stdin alive while toybox nc reads the response. An immediate
+        # EOF can close the socket before the emulator has delivered its reply.
+        cmd = (f"{{ printf 'GET /health HTTP/1.1\\r\\nHost: {HOST}:{port}\\r\\n"
+               f"Connection: close\\r\\n\\r\\n'; sleep 0.4; }} | toybox nc -w 3 {HOST} {port} 2>&1 || true")
         deadline = time.monotonic() + 90
         # During boot an emulator can briefly serve requests on mobile data
         # before switching to its virtual WLAN. Wait through that handover.
-        attempt = consecutive = 0
+        attempt = consecutive = empty = no_http = bad_reply = best = 0
         while time.monotonic() < deadline:
             attempt += 1
             response = await asyncio.to_thread(d.command, "shell", cmd)
@@ -221,9 +223,17 @@ class Scenario:
                     print(f"临时模拟器网络就绪，{attempt} 次检查，最后 6 次连续通过。", flush=True)
                     return
             else:
+                if not response.strip():
+                    empty += 1
+                elif "HTTP/" not in response:
+                    no_http += 1
+                else:
+                    bad_reply += 1
                 consecutive = 0
+            best = max(best, consecutive)
             await asyncio.sleep(1.5)
-        raise RuntimeError("临时模拟器无法访问测试服务的健康检查接口，请检查模拟器网络。")
+        raise RuntimeError(f"模拟器健康检查不稳定，{attempt} 次，最长连续通过 {best} 次，"
+                           f"空响应 {empty} 次，无 HTTP {no_http} 次，错误响应 {bad_reply} 次。")
 
     async def offline(self):
         await self.hub.unmount()
@@ -528,7 +538,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="qitai-android-qa-") as scratch:
         work = Path(scratch).resolve()
         device = Emulator(work,build.UNIVERSAL_PACKAGE)
-        apk=ROOT/"dist/Qitai-Universal.apk"
+        apk=release_apk()
         if os.environ.get("QITAI_QA_RELEASE_APK") != "1":
             apk=work/"demo.apk"
             print("正在用临时签名构建测试 APK", flush=True)

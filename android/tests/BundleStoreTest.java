@@ -42,6 +42,12 @@ public final class BundleStoreTest {
         paired.installBuiltin(new ByteArrayInputStream(file("1.zip")));
         assert paired.wire(paired.active())==0;
         reject(()->paired.authenticate(foreign));
+        // An official V2.7 APK includes publisher UI #2. Skip #1 and #2 only
+        // on that channel. The paired desktop's independent #1 still works.
+        String v3=new String(file("3.json"),StandardCharsets.UTF_8);
+        assert !paired.newerPublisher(paired.authenticate(v1),2);
+        assert !paired.newerPublisher(paired.authenticate(v2),2);
+        assert paired.newerPublisher(paired.authenticate(v3),2);
         paired.stage(paired.authenticate(v1),file("1.zip"));
         assert paired.wire(paired.highest())==1 && paired.pending()==0;
         reject(()->paired.stage(paired.authenticate(v1),file("1.zip")));

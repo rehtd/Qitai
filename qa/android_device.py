@@ -19,6 +19,19 @@ sys.path.insert(0, str(ROOT))
 from android import build
 
 
+def release_apk():
+    """Select a signed release candidate without replacing the desktop download."""
+    candidate = Path(os.environ.get("QITAI_QA_CANDIDATE_APK", ROOT / "dist/Qitai-Universal.apk"))
+    if not candidate.is_absolute() or not candidate.is_file() or candidate.is_symlink():
+        raise RuntimeError("请指定完整的候选 APK 文件路径。")
+    expected = os.environ.get("QITAI_QA_APK_SHA256")
+    if expected:
+        import hashlib
+        if hashlib.sha256(candidate.read_bytes()).hexdigest() != expected:
+            raise RuntimeError("待验证的 APK 文件已改变。")
+    return candidate.resolve()
+
+
 def sdk_files():
     try:
         _, platform_jar, _ = build.toolchain()

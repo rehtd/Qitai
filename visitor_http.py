@@ -11,6 +11,8 @@ from urllib.parse import urlsplit
 from aiohttp import web
 from yarl import URL
 
+from official import GuestBudget
+
 
 GATE = Path(__file__).resolve().parent / "guest"
 GATE_FILES = {"": ("index.html", "text/html"), "gate.css": ("gate.css", "text/css"),
@@ -31,7 +33,7 @@ async def headers(request, response):
         "X-Robots-Tag": "noindex, nofollow, noarchive",
         "Cross-Origin-Resource-Policy": "same-origin",
     })
-    if request.get("public_service"):
+    if request.get("public_service") or request.get("official_guest"):
         response.headers["Strict-Transport-Security"] = "max-age=86400"
         response.headers["CDN-Cache-Control"] = "no-store"
     policy = ("default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; "
@@ -78,11 +80,16 @@ class GuestSite:
         self.paths = frozenset(row["paths"])
         self.app = web.Application(client_max_size=2048)
         self.app.on_response_prepare.append(headers)
-        self.app.router.add_route("*", "/{path:.*}", self.serve)
+        self.budget = GuestBudget() if row.get("provider") == "official" else None
+        self.app.router.add_route("*", "/{path:.*}", self._limited if self.budget else self.serve)
         self.runner = self.tunnel = self.service = None
         self.attempts = deque()
         self.logins = asyncio.Lock()
         self.closed = False
+        self.verifier = None
+        self.challenge = None
+        self.phase = self.diagnostic = ""
+        self.started = 0.0
         self.cookie = ("__Host-" if row["mode"] != "direct" else "") + "qtvisit_" + row["id"]
 
     def running(self):
@@ -170,7 +177,7 @@ class GuestSite:
             now = int(time.time())
             age = SESSION_AGE
             lifetime = 365 * 86400
-            if request.get("public_service"):
+            if request.get("public_service") or self.budget is not None:
                 age = lifetime = max(1, row["expires"] - now)
             value = (identity or secrets.token_hex(16)) + "." + str(now + age)
             response = web.json_response({"ok": True, "path": row.get("path", "/")})
@@ -180,12 +187,28 @@ class GuestSite:
                                 max_age=lifetime)
             return response
 
+    async def _limited(self, request):
+        request["official_guest"] = True
+        if not self.budget.allow(request.path):
+            raise web.HTTPTooManyRequests(headers={"Retry-After": "60"})
+        self.budget.inflight += 1
+        try:
+            return await self.serve(request)
+        finally:
+            self.budget.inflight -= 1
+
     async def serve(self, request):
         row = self.row
-        if not self.active():
+        # During verification only this site's synthetic, anonymous GET can pass.
+        # Never forward a probe to a project or let it claim a visitor seat.
+        proof = request.headers.getall("X-Qitai-Probe", [])
+        checking = (self.challenge and request.method == "GET" and request.raw_path == "/_qitai/"
+                    and proof == [self.challenge] and self.owner.live.get(row["id"]) is self
+                    and self.owner.status(row) == "pending")
+        if not checking and (proof or not self.active()):
             raise web.HTTPGone()
         allowed = {urlsplit(row["origin"]).netloc}
-        if row["mode"] == "quick":
+        if row["mode"] == "quick" and not self.budget:
             allowed.add(f'127.0.0.1:{row["port"]}')
         public = self.service is not None and row["mode"] == "quick"
         hosts = request.headers.getall("Host", [])
@@ -195,7 +218,8 @@ class GuestSite:
         if (len(hosts) != 1 or hosts[0].lower() not in allowed or request.host.lower() != hosts[0].lower()
                 or (row["ip"] == "127.0.0.1" and request.remote != "127.0.0.1")
                 or (origins and origins != [row["origin"]])
-                or (public and request.headers.getall("X-Forwarded-Proto", []) != ["https"])
+                or (self.budget and not request.secure)
+                or ((public or self.budget) and request.headers.getall("X-Forwarded-Proto", []) != ["https"])
                 or "Service-Worker" in request.headers or len(request.headers.getall("Upgrade", [])) > 1):
             raise web.HTTPForbidden()
         request["public_service"] = public
@@ -205,6 +229,10 @@ class GuestSite:
         if request.headers.get("Upgrade") and (not self.service or path.startswith("/_qitai/")
                                               or request.headers["Upgrade"].lower() != "websocket"):
             raise web.HTTPForbidden()
+        if checking:
+            response = await self.gate(request, "")
+            response.headers["X-Qitai-Probe"] = self.challenge
+            return response
         archive = path == "/_qitai/download"
         if path.startswith("/_qitai/") and not archive:
             return await self.gate(request, path[len("/_qitai/"):])

@@ -65,6 +65,8 @@ PLAN = [
     ("site", "发布网站交互演示与下载链接", "browser", "python -B tests/site_smoke.py", 120),
     ("first-session", "从空项目库到个性化和隐私确认", "browser", "python -B tests/first_session.py", 120),
     ("support", "连接诊断与脱敏反馈", "browser", "python -B tests/support_smoke.py", 120),
+    ("feedback-web", "自愿反馈、未配对入口、匿名统计和撤回", "browser", "python -B tests/feedback_web_smoke.py", 150),
+    ("feedback-admin", "反馈管理、隐私隔离与消息去重", "browser", "python -B tests/feedback_admin_smoke.py", 150),
     ("guide", "入门、分发与跨端进度", "browser", "python -B tests/guide_smoke.py", 120),
     ("migration", "加密备份与跨实例恢复", "browser", "python -B tests/migration_smoke.py", 120),
     ("sharing-desktop", "分享中心双端操作录屏", "browser", "python -B qa/exchange_run.py", 300),
@@ -105,7 +107,7 @@ def snapshot(root=ROOT):
     for path in sorted(root.glob("*.py")):
         include("server", path)
     include("server", root / "requirements.txt")
-    for name in ("tools/check_source.py", "tools/check_version.py", "tools/build_site.py", "examples/port-only/demo.py"):
+    for name in ("tools/check_source.py", "tools/check_version.py", "tools/build_site.py", "tools/first_use.py", "examples/port-only/demo.py"):
         include("qa", root / name)
     for name in (".dockerignore", "packaging/station/Dockerfile", "packaging/station/compose.yml"):
         include("server", root / name)
@@ -115,7 +117,7 @@ def snapshot(root=ROOT):
     include("native", root / "android/AndroidManifest.xml")
     for name, directory in (("desktop", "web"), ("desktop", "guest"), ("qa", "site"), ("native", "android/src"),
                             ("native", "android/res"), ("qa", "qa"), ("qa", "tests"),
-                            ("qa", "android/tests"), ("server", "tools/windows"), ("server", "sharing"),
+                            ("qa", "android/tests"), ("server", "tools/windows"), ("server", "control"), ("server", "feedback_service"), ("server", "sharing"),
                             ("server", "packaging/windows"), ("qa", "examples/hello"), ("qa", "sdk"), ("qa", "examples/messages")):
         base = root / directory
         for path in sorted(base.rglob("*")):

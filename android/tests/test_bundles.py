@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from android.build import EXE, SHELL_VERSION, configured, find_jdk, local_paths, studios
+from android.build import EXE, SHELL_NAME, SHELL_VERSION, configured, find_jdk, local_paths, studios
 from releases import Releases, WEB_FILES
 
 
@@ -72,17 +72,21 @@ def test_signed_bundles():
         info = tmp / "BuildInfo.java"
         info.write_text('package cn.qitai.hub; final class BuildInfo {'
                         f'static final int BUILTIN_VERSION = 1, SHELL_VERSION = {SHELL_VERSION};'
+                        f'static final String SHELL_NAME = "{SHELL_NAME}";'
                         f'static final String UPDATE_KEY = "{releases.public_key()}";'
                         '}', encoding="utf-8")
         src = ROOT / "android/src/cn/qitai/hub/BundleStore.java"
         test = Path(__file__).resolve().with_name("BundleStoreTest.java")
         subprocess.run([jdk / ("javac" + EXE), "--release", "8", "-Xlint:-options", "-encoding", "UTF-8", "-cp",
                         orgjson, "-d", tmp, src, test, info, src.with_name("MoveArchive.java"),
-                        test.with_name("MoveArchiveTest.java")], check=True)
+                        test.with_name("MoveArchiveTest.java"), src.with_name("UsageEvents.java"),
+                        test.with_name("UsageEventsTest.java")], check=True)
         subprocess.run([jdk / ("java" + EXE), "-ea", "-cp", str(tmp) + os.pathsep + str(orgjson),
                         "cn.qitai.hub.BundleStoreTest", tmp], check=True)
         subprocess.run([jdk / ("java" + EXE), "-ea", "-cp", str(tmp) + os.pathsep + str(orgjson),
                         "cn.qitai.hub.MoveArchiveTest", tmp], check=True)
+        subprocess.run([jdk / ("java" + EXE), "-ea", "-cp", str(tmp) + os.pathsep + str(orgjson),
+                        "cn.qitai.hub.UsageEventsTest"], check=True)
 
 
 if __name__ == "__main__":

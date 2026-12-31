@@ -9,6 +9,8 @@ import shutil
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+# Only advance when the public tag and its assets actually exist.
+PUBLIC_VERSION = "2.7.0"
 sys.path.insert(0, str(ROOT))
 
 

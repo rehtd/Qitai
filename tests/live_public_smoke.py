@@ -6,7 +6,6 @@ import re
 import subprocess
 import sys
 import tempfile
-import time
 from urllib.parse import urlsplit
 
 from aiohttp.test_utils import unused_port
@@ -17,6 +16,24 @@ sys.path.insert(0, str(ROOT))
 import server
 from tunnels import quick_origin
 from visitor_service import public_listener
+from visitors import READY_TIMEOUT
+
+
+# The server owns DNS and HTTPS retries. Give its final check a small scheduling margin.
+WAIT_BUDGET = READY_TIMEOUT + 15
+GUEST_TTL = 120
+
+
+async def wait_for_ready(visitor, row):
+    while True:
+        item = visitor.public(row)
+        if item["status"] == "active":
+            return item
+        if item["status"] != "pending":
+            raise RuntimeError("The guest listener failed before becoming ready")
+        if item.get("url") or item.get("origin") or item["expires"] or item["count"]:
+            raise RuntimeError("The pending invitation was exposed, timed or consumed too early")
+        await asyncio.sleep(1)
 
 
 async def verify(hub, address, pid):
@@ -31,20 +48,23 @@ async def verify(hub, address, pid):
     print("Isolated HTTP demo ready. Requesting a temporary HTTPS guest listener.", flush=True)
     row = await visitor.create(dict(id=project["id"], preview=meta["preview"], mode="quick",
                                     serviceConfirmed=True, publicConfirmed=True, singleUse=True,
-                                    ttl=120, limit=1))
+                                    ttl=GUEST_TTL, limit=1))
     key = row["id"]
     try:
-        link = visitor.public(row)["url"]
-        if not quick_origin(row["origin"]) or not link.startswith(row["origin"] + "/_qitai/#"):
-            raise ValueError("Unexpected guest origin")
-        print("Temporary provider connection registered. No link or password will be logged.", flush=True)
+        print("Waiting up to 15 minutes for server-side DNS and HTTPS verification.", flush=True)
+        item = await asyncio.wait_for(wait_for_ready(visitor, row), WAIT_BUDGET)
+        link = item["url"]
+        if (not quick_origin(item["origin"]) or not link.startswith(item["origin"] + "/_qitai/#")
+                or not urlsplit(link).fragment or item["count"] or item["expires"] - item["created"] != GUEST_TTL):
+            raise ValueError("Invalid ready invitation")
+        print("Server reports ready. Testing the first mobile navigation.", flush=True)
         async with async_playwright() as pw:
             browser = await pw.chromium.launch()
             try:
                 context = await browser.new_context(viewport={"width": 375, "height": 812}, is_mobile=True)
                 page = await context.new_page()
                 page.set_default_timeout(9000)
-                origin = urlsplit(row["origin"])
+                origin = urlsplit(item["origin"])
                 async def allow_demo_only(route):
                     destination = urlsplit(route.request.url)
                     if destination.scheme == "https" and destination.netloc == origin.netloc:
@@ -52,19 +72,10 @@ async def verify(hub, address, pid):
                     else:
                         await route.abort()
                 await context.route("**/*", allow_demo_only)
-                deadline = time.monotonic() + 40
-                while True:
-                    try:
-                        response = await page.goto(link, timeout=10000)
-                        if response and response.status == 200:
-                            break
-                        print("Provider HTTP status", response.status if response else "unavailable", flush=True)
-                    except Exception as exc:
-                        code = re.search(r"net::ERR_[A-Z0-9_]+", str(exc))
-                        print("HTTPS navigation", code[0] if code else "not ready", flush=True)
-                    if time.monotonic() >= deadline:
-                        raise RuntimeError("Provider did not become reachable")
-                    await asyncio.sleep(2)
+                # One navigation only: browser retries would hide a premature ready state.
+                response = await page.goto(link, timeout=15000)
+                if not response or response.status != 200 or response.request.redirected_from:
+                    raise RuntimeError("First guest navigation failed")
                 await expect(page.locator("#name")).to_have_text("Clock demo", timeout=12000)
                 assert row["count"] == 0
                 await page.get_by_role("button", name="打开项目").click()
@@ -76,7 +87,7 @@ async def verify(hub, address, pid):
                 assert row["count"] == 1
                 print("PASS public HTTPS gate, mobile browser, live backend and clock refresh", flush=True)
                 await visitor.api("revoke", {"id": key})
-                assert key not in visitor.live
+                assert key not in visitor.live and not visitor.public(row).get("url")
                 try:
                     result = await page.reload(timeout=7000)
                 except Exception:
@@ -86,7 +97,7 @@ async def verify(hub, address, pid):
             finally:
                 await browser.close()
     finally:
-        if not row.get("revoked") and visitor.status(row) in ("active", "offline"):
+        if not row.get("revoked") and visitor.status(row) in ("pending", "active", "offline"):
             await visitor.api("revoke", {"id": key})
 
 
@@ -95,7 +106,7 @@ async def exercise(folder, port, pid):
     try:
         await hub.start()
         assert not hub.state["items"] and not hub.state["address"] and not hub.state["devices"]
-        await asyncio.wait_for(verify(hub, str(port), pid), 110)
+        await asyncio.wait_for(verify(hub, str(port), pid), WAIT_BUDGET + 30 + GUEST_TTL)
     finally:
         await hub.close()
         assert not hub.visitors.live
@@ -103,9 +114,9 @@ async def exercise(folder, port, pid):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--allow-public-clock", action="store_true", required=True,
-                        help="Use Cloudflare Quick Tunnel to expose only a disposable UTC clock for up to 120 s")
+                        help="Allow up to 15 min for tunnel checks, then share only a disposable UTC clock for 120 s")
     parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
@@ -127,6 +138,5 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         # Never log public URLs, link fragments, cookies or the browser's call log.
-        message = str(exc) if isinstance(exc, ValueError) and "http" not in str(exc).lower() else ""
-        print("Live check did not pass:", type(exc).__name__, message[:120])
+        print("Live check did not pass:", type(exc).__name__)
         sys.exit(1)

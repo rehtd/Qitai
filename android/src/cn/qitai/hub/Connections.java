@@ -90,7 +90,10 @@ final class Connections {
         else if (error instanceof IOException && error.getMessage() != null
                 && error.getMessage().matches("(?s).*[\\u4e00-\\u9fff].*")) reason = error.getMessage();
         else reason = "无法核对电脑身份，请确认电脑开机、栖台正在运行且已开启手机访问。";
+        android.widget.Button feedback=owner.action("意见反馈",false);
+        feedback.setOnClickListener(v -> Feedback.open(owner));
         show(new AlertDialog.Builder(owner).setTitle("连接诊断")
+                .setView(feedback)
                 .setMessage(address.replace("http://", "") + "\n" + network() + "。\n\n" + reason
                         + "\n\n电脑地址变化时可重新查找。异地使用时请手动输入电脑端所选的 Tailscale 地址。")
                 .setNegativeButton("关闭", null)

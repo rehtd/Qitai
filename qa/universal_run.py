@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 from aiohttp import web
 
-from android_device import Emulator, ROOT
+from android_device import Emulator, ROOT, release_apk
 from android_run import HOST, Scenario, require
 from releases import Releases
 import server
@@ -88,8 +88,12 @@ class Universal(Scenario):
                     await d.tap("离线打开 随手计数", "电脑未连接.*", timeout=35)
                     await d.check(".*项目 v2", "5")
                     await d.shell("input keyevent 4")
+                    # Switch before reconnecting. On API 36.1 the virtual WLAN
+                    # can retain stale loopback connections after server restarts.
+                    require(d.owned(), "只能切换本次创建的临时模拟器网络。")
+                    d.mark("从虚拟 Wi-Fi 切换到模拟蜂窝网络，恢复原配对并核对电脑身份与授权")
+                    await d.shell("svc wifi disable")
                     await self.online()
-                    d.mark("恢复原配对，核对电脑身份与授权")
                     await d.tap("设置", "电脑已连接.*", timeout=30)
                     await d.tap("连接诊断.*")
                     await d.tap("关闭", "电脑已连接", ".*电脑签名和设备授权均已通过.*")
@@ -157,8 +161,6 @@ class Universal(Scenario):
                     await d.shell("input keyevent 4")
                     await d.check("打开 随手计数")
                     d.mark("换成另一台电脑，截断首次响应，重试后仍拒绝身份不符的配对")
-                    # The scenario has stopped and restarted the desktop. Verify
-                    # the Android route before intentionally truncating a reply.
                     await self.wait_network(d)
                     self.challenge_nonces = []
                     self.hub.mobile.releases = Releases(self.work / "other", ROOT / "web")
@@ -179,22 +181,36 @@ class Universal(Scenario):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, type=Path)
-    out = parser.parse_args().out.resolve()
+    parser.add_argument("--candidate", type=Path, help="verified universal APK, separate from the live download")
+    parser.add_argument("--previous-apk", type=Path, help="old APK to upgrade from with --candidate")
+    args = parser.parse_args()
+    if args.previous_apk and not args.candidate:
+        parser.error("--previous-apk requires --candidate")
+    out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     require(not any(out.iterdir()), "请提供空的安卓测试输出目录。")
     if hasattr(signal, "SIGBREAK"):
         signal.signal(signal.SIGBREAK, signal.default_int_handler)
     with tempfile.TemporaryDirectory(prefix="qitai-android-qa-") as scratch:
         work = Path(scratch).resolve()
-        if os.environ.get("QITAI_QA_RELEASE_APK") == "1":
-            apk = ROOT / "dist/Qitai-Universal.apk"
+        if args.candidate:
+            from android.build import recipient_digest
+            apk = args.candidate.resolve(strict=True)
+            signer = recipient_digest(apk)
+            if args.previous_apk and recipient_digest(args.previous_apk) != signer:
+                parser.error("Previous APK and candidate must have the same signer")
+        elif os.environ.get("QITAI_QA_RELEASE_APK") == "1":
+            apk = release_apk()
         else:
             apk = work / "universal.apk"
             subprocess.run([sys.executable, "-B", ROOT / "android/build.py", "--universal",
                             "--data-dir", work / "test-signing", "--out", apk], check=True, timeout=120)
         print("栖台 APK SHA256", hashlib.sha256(apk.read_bytes()).hexdigest(), flush=True)
         previous = os.environ.get("QITAI_QA_PREVIOUS_APK")
-        initial = Path(previous).resolve() if previous and os.environ.get("QITAI_QA_RELEASE_APK") == "1" else apk
+        if args.candidate:
+            initial = args.previous_apk.resolve(strict=True) if args.previous_apk else apk
+        else:
+            initial = Path(previous).resolve() if previous and os.environ.get("QITAI_QA_RELEASE_APK") == "1" else apk
         if initial != apk:
             print("先安装上一个通用版，验证跨版本升级", hashlib.sha256(initial.read_bytes()).hexdigest(), flush=True)
         device = Emulator(work, PACKAGE)

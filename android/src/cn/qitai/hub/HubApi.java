@@ -318,10 +318,10 @@ final class HubApi {
     }
     BundleStore.Release publisher(BundleStore local) throws Exception {
         BundleStore.Release info=local.authenticate(new String(fetch("latest.json",65536),StandardCharsets.UTF_8));
-        if(info.version<=local.highest())return null;
+        if(!local.newerPublisher(info,BuildInfo.FEED_FLOOR))return null;
         byte[] bytes=fetch(info.sha256+".zip",info.size);
         synchronized(local){
-            if(cancelled || info.version<=local.highest())return null;
+            if(cancelled || !local.newerPublisher(info,BuildInfo.FEED_FLOOR))return null;
             local.stage(info,bytes);
         }
         return local.pending()!=0?info:null;

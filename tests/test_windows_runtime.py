@@ -84,4 +84,8 @@ class RuntimeTests(unittest.TestCase):
         self.assertFalse((out / "app/test-output").exists())
         self.assertTrue((out / "app/web/app.js").is_file())
         self.assertTrue((out / "app/guest/gate.js").is_file())
+        for module in ("visitor_probe", "official", "official_quota"):
+            self.assertTrue((out / "app" / (module + ".py")).is_file(), module)
+        self.assertFalse((out / "app/control").exists())
+        self.assertFalse((out / "app/official.json").exists())
         self.assertEqual(build.APK, "dist/Qitai-Universal.apk")

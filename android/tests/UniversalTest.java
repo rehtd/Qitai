@@ -96,6 +96,19 @@ public final class UniversalTest {
         reject(() -> BundleStore.verify(read("primary-release")));
         assert app.active() == 1 && app.pending() == 0 && app.read(1, "app.js").length > 0;
 
+        // A fresh APK cannot assume the first signed publisher UI is newer.
+        BundleStore publisher = new BundleStore(phone, first.encoded, true);
+        publisher.installBuiltin(Files.newInputStream(work.resolve("ui.zip")));
+        BundleStore.Release old = publisher.authenticate(read("primary-release"));
+        assert publisher.wire(old.version) == 1;
+        assert !publisher.newerPublisher(old, 1);
+        assert publisher.newerPublisher(old, 0);
+        assert publisher.active() == 1 && publisher.pending() == 0;
+        // The same release remains acceptable on the trusted PC channel.
+        publisher.stage(old, Files.readAllBytes(work.resolve("ui.zip")));
+        assert publisher.wire(publisher.highest()) == 1;
+        assert !publisher.newerPublisher(old, 0);
+
         reject(() -> new OfflineStore(phone));
         OfflineStore store = new OfflineStore(phone, first.encoded);
         store.sync(id, projectNonce, read("1"),

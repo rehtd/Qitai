@@ -19,7 +19,7 @@ import time
 from unittest.mock import patch
 
 from aiohttp import web
-from android_device import Emulator, ROOT
+from android_device import Emulator, ROOT, release_apk
 from android_run import HOST, Scenario, require, server
 from releases import Releases, WEB_FILES, web_asset
 
@@ -65,7 +65,7 @@ def fixture(work):
         script.write(OBSERVER)
     Releases(work / "data", folder).publish("双线路测试")
     if os.environ.get("QITAI_QA_RELEASE_APK") == "1":
-        return ROOT/"dist/Qitai-Universal.apk"
+        return release_apk()
     result = subprocess.run([sys.executable, "-B", ROOT / "android/build.py",
                              "--data-dir", work / "public", "--out", work / "demo.apk"],
                             capture_output=True, timeout=150)

@@ -135,7 +135,7 @@ class PhoneVisitors:
                 raise web.HTTPForbidden()
             preview["addresses"] = [a for a in preview["addresses"] if a["ip"] == address]
             if grant["scope"] != "public":
-                preview.update(quick=False, quickReason="电脑仅允许这部手机在当前私网分享。")
+                preview.update(quick=False, official=False, quickReason="电脑仅允许这部手机在当前私网分享。")
             return preview
         if (data.get("mode") not in ("quick", "direct") or data.get("origin")
                 or data.get("download") or data.get("mode") == "quick" and grant["scope"] != "public"

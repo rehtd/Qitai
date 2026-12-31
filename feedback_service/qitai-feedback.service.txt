@@ -1,0 +1,29 @@
+[Unit]
+Description=Qitai private feedback service (loopback only)
+After=network.target
+
+[Service]
+Type=simple
+User=qitai-feedback
+Group=qitai-feedback
+SupplementaryGroups=qitai-feedback-admin
+WorkingDirectory=/opt/qitai-feedback
+ExecStart=/usr/bin/python3 -B -E -s -m feedback_service.server --domain feedback.example.org
+StateDirectory=qitai-feedback
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_UNIX
+LimitNOFILE=128
+TasksMax=32
+MemoryMax=256M
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

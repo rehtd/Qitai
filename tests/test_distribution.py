@@ -53,6 +53,23 @@ class DistributionTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await self.api("mobile/check-update", phone=device))["url"], local["url"])
         await self.api("distribution/config", dict(repository=""))
 
+    async def test_older_public_release_does_not_replace_local_beta(self):
+        repo = "demo/qitai"
+        await self.api("distribution/config", dict(repository=repo, preview=True))
+        apk = self.hub.mobile.universal = self.base / "universal.apk"
+        with ZipFile(apk, "w") as package:
+            package.writestr("assets/universal-version.txt", server.VERSION)
+        device = await self.pair()
+        published = distribution.parse_release(repo, release())
+        # The local beta must win over older releases and same-version previews.
+        for remote_version in ("2.5.0", "2.6.0", server.VERSION):
+            remote = dict(published, version=remote_version, preview=True)
+            with self.subTest(remote=remote_version), patch.object(self.hub.distribution, "latest", return_value=remote):
+                self.assertFalse((await self.api("distribution/check"))["newer"])
+                result = await self.api("mobile/check-update", phone=device)
+                self.assertEqual((result["source"], result["version"]), ("local", server.VERSION))
+                self.assertEqual(result["url"], self.mobile + "/android/Qitai-Universal.apk")
+
     async def test_channel_is_explicit_and_uses_complete_releases(self):
         repo = "demo/qitai"
         configured = await self.api("distribution/config", dict(repository=repo))

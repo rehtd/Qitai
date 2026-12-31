@@ -10,11 +10,13 @@ import time
 
 from aiohttp import web
 
+import official
 from phone_visitors import PhoneVisitors
 from releases import _atomic
 from share_files import ShareFiles
 from tunnels import QuickTunnel, cloudflared_available, quick_origin, validate_origin
 from visitor_http import GuestSite
+from visitor_probe import probe
 from visitor_service import GuestService, entry_path, public_listener, service_preview
 
 
@@ -23,6 +25,23 @@ MAX_ACTIVE = 24
 MAX_HISTORY = 100
 SINGLE_TTL = 15 * 60
 MAX_PUBLIC_GUESTS = 20
+# Keep the same temporary hostname through negative DNS cache intervals.
+READY_TIMEOUT = 15 * 60
+RETRY_SECONDS = 10
+ISSUES = {
+    "dns": "临时域名尚未解析",
+    "timeout": "公网检测超时",
+    "tls": "公网 HTTPS 证书验证未通过",
+    "tunnel": "公网隧道暂时无法连接",
+    "gateway": "公网网关暂时无法转发请求",
+    "invalid": "公网响应与当前邀请页不符",
+    "project": "项目入口不可用或展示服务已停止，请检查电脑上的项目",
+    "stopped": "临时隧道已断开，请检查电脑网络和 cloudflared",
+    "interrupted": "栖台在验证完成前已退出，本次分享未生效",
+    "dns_timeout": "等待域名生效超时，已关闭隧道，请稍后重试",
+    "deadline": "公网邀请页验证超时，已关闭隧道，请检查网络后重试",
+    "save": "无法保存验证结果，已关闭隧道，请检查磁盘权限",
+}
 
 
 def public_service(row):
@@ -81,6 +100,7 @@ class Visitors:
         self.bind = bind
         self.files = ShareFiles(library.profiles)
         self.path = library.path.with_name("visitors.json")
+        self.official_dir = library.path.with_name("official").absolute()
         self.keyfile = library.path.with_name("visitor.key")
         self.key = None
         self.shares = {}
@@ -98,10 +118,106 @@ class Visitors:
     def status(self, row):
         if row.get("revoked") or not self.phones.valid(row):
             return "revoked"
-        if row["expires"] and row["expires"] <= time.time():
+        if not row.get("unpublished") and row["expires"] and row["expires"] <= time.time():
             return "expired"
         site = self.live.get(row["id"])
-        return "active" if site and site.running() else "offline"
+        if not site or not site.running():
+            return "offline"
+        if site.challenge:
+            return "pending"
+        return "offline" if row.get("unpublished") else "active"
+
+    def _occupies(self, row):
+        status = self.status(row)
+        return status in ("active", "pending") or (status == "offline" and not row.get("unpublished")
+                                                   and not row.get("provider"))
+
+    def _begin_check(self, row):
+        if row["mode"] != "quick":
+            return
+        site = self.live[row["id"]]
+        site.verifier = asyncio.create_task(self._verify(site))
+
+    @staticmethod
+    def _progress(site, phase, message):
+        site.phase, site.diagnostic = phase, message
+
+    def _entry_available(self, item, paths):
+        # Check the same entry and allowlist a guest would use, without reading the project.
+        _, _, stream = self.files.open(item, paths, "/")
+        stream.close()
+
+    async def _wait_for_public(self, site):
+        row = site.row
+
+        def verifying():
+            self._progress(site, "verify", "域名已解析，正在通过公网验证邀请页。")
+
+        while self.status(row) == "pending" and self.live.get(row["id"]) is site:
+            if row.get("provider") == "official":
+                result = await probe(row["origin"], site.challenge, verifying,
+                                     official_domain=site.tunnel.cfg["domain"])
+            else:
+                result = await probe(row["origin"], site.challenge, verifying)
+            if result == "ready":
+                # Permissions, files and listener ownership can change while DNS propagates.
+                try:
+                    item = self.project(row)
+                    if site.service:
+                        if not await site.service.check():
+                            return "project"
+                    else:
+                        await asyncio.to_thread(self._entry_available, item, site.paths)
+                except (ValueError, OSError):
+                    return "project"
+                return "ready"
+            phase = "dns" if result == "dns" else "retry"
+            self._progress(site, phase, ISSUES.get(result, ISSUES["invalid"]) + "，正在自动重试。")
+            await asyncio.sleep(RETRY_SECONDS)
+        return "stopped"
+
+    def _fail(self, row, reason):
+        row["failure"] = reason
+        self.record(row, ISSUES[reason])
+        try:
+            self.persist()
+        except OSError:
+            # A failed write must never keep an unverified listener accessible.
+            pass
+
+    async def _verify(self, site):
+        row = site.row
+        key = row["id"]
+        try:
+            result = await asyncio.wait_for(self._wait_for_public(site), timeout=READY_TIMEOUT)
+        except asyncio.TimeoutError:
+            result = "dns_timeout" if site.phase == "dns" else "deadline"
+        except Exception:
+            result = "invalid"
+        if (self.stopping or self.live.get(key) is not site or self.status(row) != "pending"):
+            return
+        if result == "ready":
+            before = dict(row, events=list(row["events"]))
+            if row.pop("unpublished", False):
+                # Keep the stored duration compatible with the original service grant validator.
+                # A resume of an already published link must never extend its deadline.
+                now = int(time.time())
+                row.update(created=now, expires=now + row["expires"] - row["created"])
+            self.record(row, "公网邀请页验证通过")
+            try:
+                self.persist()
+            except OSError:
+                row.clear()
+                row.update(before)
+                result = "save"
+            else:
+                site.challenge = None
+                self._progress(site, "", "")
+                return
+        self._fail(row, result)
+        await self._stop(key)
+        self._reserve()
+
 
     def project(self, row):
         if not self.phones.valid(row):
@@ -137,6 +253,27 @@ class Visitors:
         if row.get("kind") == "service":
             out.update(target=row["target"], path=row["path"], managed=row["managed"],
                        singleUse=row.get("singleUse", False))
+        if row["mode"] == "quick":
+            site = self.live.get(row["id"])
+            unpublished = bool(row.get("unpublished"))
+            if row.get("provider") == "official":
+                out["provider"] = "official"
+            out["unpublished"] = unpublished
+            out["verified"] = state == "active"
+            if unpublished:
+                out.update(expires=0, duration=row["expires"] - row["created"])
+            if state == "pending":
+                out.update(origin="", phase=site.phase, diagnostic=site.diagnostic,
+                           waited=max(0, int(time.monotonic() - site.started)))
+            elif state == "offline":
+                fallback = "interrupted" if unpublished else "stopped"
+                reason = row.get("failure", fallback)
+                if site and site.service and not site.service.alive:
+                    reason = "project"
+                if unpublished:
+                    out["origin"] = ""
+                out.update(phase="failed" if unpublished else "disconnected",
+                           diagnostic=ISSUES.get(reason, ISSUES[fallback]))
         return dict(out, kind=row.get("kind", "static"), url=url, protected=bool(row["password"]),
                     fromPhone="issuer" in row,
                     status=state, files=row["fileCount"])
@@ -169,7 +306,7 @@ class Visitors:
 
     def _reserve(self):
         self.lib.visitor_ports = {r["port"] for r in self.shares.values()
-                                  if self.status(r) in ("active", "offline")}
+                                  if self._occupies(r)}
 
     async def start(self):
         if self.path.exists():
@@ -192,9 +329,14 @@ class Visitors:
                         raise ValueError
                     if row.get("kind", "static") not in ("static", "service"):
                         raise ValueError
+                    if "provider" in row:
+                        if (row["provider"] != "official" or row["mode"] != "quick" or row["ip"] != LOCAL
+                                or not official.valid_origin(row["origin"]) or row["download"] is not False
+                                or not 1 <= row["limit"] <= 10 or not 60 <= row["expires"] - row["created"] <= 7200):
+                            raise ValueError("官方分享配置已损坏。")
                     if row.get("kind") == "service":
                         check_service_record(row)
-                        if public_service(row) and not quick_origin(row["origin"]):
+                        if public_service(row) and "provider" not in row and not quick_origin(row["origin"]):
                             raise ValueError
                     self.public(row)
                 self._reserve()
@@ -220,7 +362,12 @@ class Visitors:
                 row = self.shares.get(key)
                 if site.service and site.service.alive:
                     await site.service.check()
-                if self.live.get(key) is site and (row is None or self.status(row) != "active"):
+                if self.live.get(key) is not site:
+                    continue
+                state = self.status(row) if row else None
+                if state not in ("active", "pending"):
+                    if row and state == "offline" and row["mode"] == "quick":
+                        self._fail(row, "project" if site.service and not site.service.alive else "stopped")
                     await self._stop(key)
             # A disconnected link may have reached its expiry off the live list.
             self._reserve()
@@ -237,7 +384,18 @@ class Visitors:
     async def _stop(self, key):
         site = self.live.pop(key, None)
         if site:
-            task = asyncio.create_task(site.close())
+            verifier = site.verifier
+            if verifier is asyncio.current_task():
+                verifier = None
+
+            async def cleanup():
+                if verifier:
+                    verifier.cancel()
+                    await asyncio.gather(verifier, return_exceptions=True)
+                await site.close()
+
+            # Cleanup outlives a cancelled revoke request or a stopping monitor.
+            task = asyncio.create_task(cleanup())
             self.closing.add(task)
             task.add_done_callback(self.closing.discard)
             await asyncio.shield(task)
@@ -250,7 +408,7 @@ class Visitors:
 
     async def invalidate(self, project):
         targets = [r for r in self.shares.values() if r["project"] == project and
-                   self.status(r) in ("active", "offline")]
+                   self.status(r) in ("active", "offline", "pending")]
         if targets:
             for row in targets:
                 self._retire(row, "项目已移除或入口已变更")
@@ -297,20 +455,38 @@ class Visitors:
             if row["mode"] == "direct":
                 row["origin"] = f'http://{row["ip"]}:{port}'
             site = GuestSite(self, row)
+            pilot = row.get("provider") == "official"
+            if pilot:
+                binding = official.binding(row["project"], row["source"])
+                site.tunnel = official.OfficialTunnel(port, self.official_dir, binding,
+                                                      row["expires"] - row["created"], row["limit"])
             try:
-                site.runner = await self.bind(site.app, row["ip"], port)
-            except OSError:
-                continue
+                site.runner = await self.bind(site.app, row["ip"], port,
+                                              **({"ssl_context": site.tunnel.tls} if pilot else {}))
+            except BaseException as exc:
+                await site.close()
+                if isinstance(exc, OSError):
+                    continue
+                raise
             try:
                 if service:
                     site.service = await GuestService.start(
                         self, self.project(row), public=public_service(row), expected_listener=approved_listener)
                 if row["mode"] == "quick":
                     self.project(row)
-                    site.tunnel = QuickTunnel(port)
+                    if not pilot:
+                        site.tunnel = QuickTunnel(port)
                     row["origin"] = await site.tunnel.start()
-                    if service and (not quick_origin(row["origin"]) or not await site.service.check()):
+                    allowed = (official.valid_origin(row["origin"], site.tunnel.cfg["domain"]) if pilot
+                               else quick_origin(row["origin"]))
+                    if not allowed or (service and not await site.service.check()):
                         raise ValueError("隧道或展示服务已变化，请重新核对后创建。")
+                    site.challenge = secrets.token_urlsafe(24)
+                    site.started = time.monotonic()
+                    self._progress(site, "dns", "隧道已连接，正在等待临时域名生效。")
+                    row.pop("failure", None)
+                    if new:
+                        row["unpublished"] = True
                 self.project(row)
                 if self.stopping or row.get("revoked") or (row["expires"] and row["expires"] <= time.time()):
                     raise ValueError("链接已失效或栖台正在退出。")
@@ -347,19 +523,34 @@ class Visitors:
         token = secrets.token_urlsafe(24)
         self.previews[token] = (time.monotonic() + 600, item["id"], source_id(item),
                                 [f["path"] for f in meta["files"]], meta["size"], listener, actor)
+        quick = available and not meta.get("managed", False)
+        binding = official.binding(item["id"], source_id(item))
+        pilot = bool(quick and not meta.get("quickReason") and official.supports(self.official_dir, binding))
         return dict(meta, kind=item["kind"], preview=token, addresses=self._network(),
-                    quick=available and not meta.get("managed", False))
+                    quick=quick, official=pilot)
 
     async def create(self, data, actor=None):
         first = self.previews.get(data.get("preview"))
         item = self.lib.find(data.get("id"))
         if not first or first[6] != actor or first[0] < time.monotonic() or first[1:3] != (item["id"], source_id(item)):
             raise ValueError("请重新预览要分享的项目。")
-        if sum(self.status(r) in ("active", "offline") for r in self.shares.values()) >= MAX_ACTIVE:
+        if sum(self._occupies(r) for r in self.shares.values()) >= MAX_ACTIVE:
             raise ValueError("最多同时保留 24 条有效链接，请先撤销不再使用的链接。")
         mode = data.get("mode")
         if mode not in ("direct", "fixed", "quick"):
             raise ValueError("请选择分享方式。")
+        if "provider" in data:
+            if (data.get("provider") != "official" or mode != "quick" or data.get("origin")
+                    or data.get("ip", LOCAL) != LOCAL or data.get("download", False) is not False):
+                raise ValueError("请在官方服务中使用专属公网入口。")
+            if (type(data.get("ttl")) is not int or not 60 <= data["ttl"] <= 7200
+                    or type(data.get("limit")) is not int or not 1 <= data["limit"] <= 10):
+                raise ValueError("内测分享限 1 至 10 人，有效期为 1 分钟至 2 小时。")
+            if not official.supports(self.official_dir, official.binding(item["id"], first[2])) or not cloudflared_available():
+                raise ValueError("未设置官方公网分享，请联系电脑端管理员。")
+            if any(r.get("provider") == "official" and r["project"] == item["id"] and r["source"] == first[2]
+                   and self._occupies(r) for r in self.shares.values()):
+                raise ValueError("此项目已有官方分享，请先撤销再重新创建。")
         if mode != "direct" and data.get("publicConfirmed") is not True:
             raise ValueError("请确认允许通过公网访问此项目。")
         origin = validate_origin(data.get("origin")) if mode == "fixed" else ""
@@ -408,6 +599,8 @@ class Visitors:
         if item["kind"] == "service":
             row.update(kind="service", path=path, target=item["config"]["target"],
                        managed=bool(item["config"].get("script")), singleUse=single)
+        if "provider" in data:
+            row["provider"] = "official"
         if actor:
             row["issuer"], row["permission"] = actor
             self.project(row)
@@ -416,7 +609,7 @@ class Visitors:
         self._reserve()
         self.record(row, "手机创建分享" if actor else "创建分享")
         while len(self.shares) > MAX_HISTORY:
-            oldest = next(k for k, r in self.shares.items() if self.status(r) in ("expired", "revoked"))
+            oldest = next(k for k, r in self.shares.items() if not self._occupies(r))
             del self.shares[oldest]
         try:
             self.persist()
@@ -425,6 +618,7 @@ class Visitors:
             await self._stop(row["id"])
             self._reserve()
             raise
+        self._begin_check(row)
         self.previews.pop(data.get("preview"), None)
         return row
 
@@ -448,6 +642,10 @@ class Visitors:
         if self.status(row) in ("expired", "revoked"):
             raise ValueError("分享已失效，请重新创建。")
         key = row["id"]
+        if action != "revoke" and (row.get("unpublished") or self.status(row) == "pending"):
+            raise ValueError("尚未通过公网验证。等待期间可撤销，验证失败后请重新创建。")
+        if row.get("provider") == "official" and action != "revoke":
+            raise ValueError("官方分享不可续期、重置或恢复，请重新创建。")
         if "issuer" in row and action != "revoke":
             raise ValueError("手机体验链接不支持续期或恢复，请重新创建。")
         if action == "resume":
@@ -470,6 +668,7 @@ class Visitors:
                 except OSError:
                     await self._stop(key)
                     raise
+                self._begin_check(row)
         elif action == "revoke":
             self._retire(row, "撤销分享")
             try:

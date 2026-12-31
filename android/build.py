@@ -23,7 +23,7 @@ SHELL_NAME = _manifest.attrib[_android + "versionName"]
 MIN_SDK = int(_manifest.find("uses-sdk").attrib[_android + "minSdkVersion"])
 UNIVERSAL_PACKAGE = "cn.qitai.universal"
 UNIVERSAL_VERSION = SHELL_NAME
-UNIVERSAL_CODE = 12
+UNIVERSAL_CODE = 14
 COMPILE_SDK = 36
 EXE = ".exe" if os.name == "nt" else ""
 
@@ -221,7 +221,11 @@ def publisher_config(path):
     return validate_publisher(json.loads(Path(path).read_text("utf-8")))
 
 
-def generate(generated, assets, data, *, universal=False, recipient=None, publisher=None):
+def generate(generated, assets, data, *, universal=False, recipient=None, publisher=None, publisher_floor=0):
+    # Publisher counters are independent of both the APK and paired desktop.
+    if (type(publisher_floor) is not int or not 0 <= publisher_floor < 2**31 - UNIVERSAL_CODE
+            or publisher_floor and not (universal and publisher)):
+        raise ValueError("发行方版本下限需要正确的版本计数和公开发行目录。")
     sys.path.insert(0, str(ROOT))
     from releases import Releases, _snapshot
     if universal:
@@ -251,6 +255,7 @@ def generate(generated, assets, data, *, universal=False, recipient=None, publis
         f'    static final String MOVE_CERT = "{target}";\n'
         f'    static final String FEED = "{feed}";\n'
         f'    static final String FEED_KEY = "{signer}";\n'
+        f'    static final int FEED_FLOOR = {publisher_floor};\n'
         f'    static final boolean UNIVERSAL = {str(universal).lower()};\n'
         f'    static final String SHELL_NAME = "{SHELL_NAME}";\n'
         f'    static final String UNIVERSAL_VERSION = "{UNIVERSAL_VERSION}";\n'
@@ -261,7 +266,7 @@ def generate(generated, assets, data, *, universal=False, recipient=None, publis
     return version, bundle
 
 
-def build(data, out, *, universal=False, recipient=None, publisher=None):
+def build(data, out, *, universal=False, recipient=None, publisher=None, publisher_floor=0):
     if universal and (data.resolve() == (ROOT / ".state").resolve()
                       or out.resolve() == (ROOT / "dist/Qitai.apk").resolve()):
         raise SystemExit("Use a separate signing directory and APK for universal builds.")
@@ -285,7 +290,8 @@ def build(data, out, *, universal=False, recipient=None, publisher=None):
         assets, gen, classes, dex = (work / d for d in ("assets", "gen", "classes", "dex"))
         for folder in (assets, gen, classes, dex):
             folder.mkdir()
-        version, bundle = generate(gen, assets, data, universal=universal, recipient=recipient, publisher=publisher)
+        version, bundle = generate(gen, assets, data, universal=universal, recipient=recipient,
+                                   publisher=publisher, publisher_floor=publisher_floor)
         manifest = universal_manifest(work) if universal else migration_manifest(work) if recipient else MANIFEST
         resources, unsigned = work / "resources.zip", work / "unsigned.apk"
         aligned, signed = work / "aligned.apk", work / "signed.apk"
@@ -348,11 +354,16 @@ if __name__ == "__main__":
     parser.add_argument("--legacy-migration", type=Path, metavar="TRUSTED_PUBLIC_APK",
                         help="One-time old package upgrade. Pin the intended public recipient.")
     parser.add_argument("--publisher", type=Path, help="Optional HTTPS publisher URL and public key JSON")
+    parser.add_argument("--publisher-floor", type=int, default=0,
+                        help="Ignore publisher UI versions up to and including this counter (not APK versionCode)")
     parser.add_argument("--legacy-test", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.publisher_floor and not args.publisher:
+        parser.error("--publisher-floor requires --publisher")
     if (args.universal or args.publisher) and (args.legacy_migration or args.legacy_test):
         parser.error("Incompatible targets")
     args.universal = not (args.legacy_migration or args.legacy_test)
     data = args.data_dir or ROOT / (".universal-signing" if args.universal else ".state")
     out = args.out or ROOT / "dist" / ("Qitai-Universal.apk" if args.universal else "Qitai.apk")
-    build(data.resolve(), out.resolve(), universal=args.universal, recipient=args.legacy_migration, publisher=args.publisher)
+    build(data.resolve(), out.resolve(), universal=args.universal, recipient=args.legacy_migration,
+          publisher=args.publisher, publisher_floor=args.publisher_floor)

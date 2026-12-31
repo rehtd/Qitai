@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from tools.build_site import build
+from tools.build_site import build, PUBLIC_VERSION
 from tools.check_version import VERSION
 
 
@@ -56,10 +56,19 @@ def main():
                 page.click('#act')
                 expect(page.locator('#act')).to_have_text('暂停')
                 page.click('#alt')
+                for parent in ("nav", "#get", "footer"):
+                    link = page.locator(parent + ' a[href="https://feedback.rehtd.top/"]')
+                    expect(link).to_be_visible()
+                    assert "noreferrer" in link.get_attribute("rel").split()
                 page.locator('nav .pill').click()
                 assert page.url.endswith('#get')
             downloads = page.locator('#get a[download]').evaluate_all("els=>els.map(el=>el.href)")
-            base = "https://github.com/rehtd/Qitai/releases/download/v" + VERSION + "/"
+            assert tuple(map(int, PUBLIC_VERSION.split("."))) <= tuple(map(int, VERSION.split(".")))
+            marker = page.locator("a.edition")
+            assert marker.get_attribute("href") == "https://github.com/rehtd/Qitai/releases/tag/v" + PUBLIC_VERSION
+            expect(marker).to_contain_text("V" + PUBLIC_VERSION)
+            expect(page.locator("#get")).to_contain_text("V" + PUBLIC_VERSION)
+            base = "https://github.com/rehtd/Qitai/releases/download/v" + PUBLIC_VERSION + "/"
             assert downloads == [base + name for name in (
                 "Qitai-Setup-x64.exe", "Qitai-Windows-x64.zip", "Qitai-Universal.apk")]
             page.dispatch_event('#promo', 'error')

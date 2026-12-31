@@ -33,6 +33,10 @@ def check_file(path, name):
                               "uninstall.exe", INVENTORY} or path.suffix.lower() in {
                               ".p12", ".jks", ".keystore", ".key", ".pfx", ".pyc", ".bak", ".pem", ".log"}:
         raise ValueError(f"Unexpected local file: {name}")
+    # The desktop only ships the official client modules. Never package an
+    # operator's credential directory or the independently deployed controller.
+    if name.casefold() in {"control", "official", "app/control", "app/official"}:
+        raise ValueError(f"Unexpected server data in desktop package: {name}")
     if path.suffix.lower() == ".apk" and name != "app/dist/Qitai-Universal.apk":
         raise ValueError(f"Unexpected APK: {name}")
     if name != "." and any(part.endswith((" ", ".")) or

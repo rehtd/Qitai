@@ -17,9 +17,9 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 # Independent release targets. Increment each code in its own package's line.
-VERSION = "2.5.0"
-UNIVERSAL_CODE = 12
-MIGRATION_CODE = 11
+VERSION = "2.7.0"
+UNIVERSAL_CODE = 14
+MIGRATION_CODE = 13
 UNIVERSAL_PACKAGE = "cn.qitai.universal"
 MIGRATION_PACKAGE = "cn.qitai.hub"
 ANDROID = "{http://schemas.android.com/apk/res/android}"

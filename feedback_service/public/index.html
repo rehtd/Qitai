@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f8f5">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <title>使用反馈 · 栖台 Qitai</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="https://rehtd.github.io/Qitai/" rel="noreferrer"><img src="/icon.svg" width="35" height="35" alt="">栖台 <span>Qitai</span></a>
+    <a href="https://rehtd.github.io/Qitai/" rel="noreferrer">访问官网 ↗</a>
+  </header>
+  <main>
+    <h1>使用反馈</h1>
+    <p>无需注册或配对。提交后请保存回执，凭它查看回复或撤回反馈。</p>
+    <noscript>请启用 JavaScript 使用反馈表单，或通过页底的 GitHub 链接公开反馈。</noscript>
+    <nav aria-label="反馈操作">
+      <button id="write" aria-pressed="true" aria-controls="new">写反馈</button>
+      <button id="lookup" aria-pressed="false" aria-controls="query">查询与撤回</button>
+    </nav>
+    <div class="layout">
+      <section id="new" class="panel">
+        <form id="report" autocomplete="off">
+          <fieldset id="fields">
+            <legend>这次使用顺利吗？</legend>
+            <div class="choices">
+              <label><input type="radio" name="kind" value="experience" required><span>顺利用上了</span></label>
+              <label><input type="radio" name="kind" value="problem" checked><span>遇到问题</span></label>
+              <label><input type="radio" name="kind" value="suggestion"><span>提个建议</span></label>
+              <label><input type="radio" name="kind" value="rating"><span>给个评分</span></label>
+            </div>
+            <div class="pair">
+              <label>使用环节
+                <select id="stage">
+                  <option value="other">整体体验 / 其他</option><option value="launch">下载、安装或启动</option>
+                  <option value="add">添加项目</option><option value="pair">查找电脑或配对</option>
+                  <option value="open">打开项目</option><option value="offline">离线使用</option>
+                  <option value="share">分享体验链接</option><option value="update">更新或升级</option>
+                </select>
+              </label>
+              <label>使用设备
+                <select id="platform">
+                  <option value="windows">Windows 电脑</option><option value="android">安卓手机</option>
+                  <option value="browser" selected>网页浏览器</option><option value="other">其他设备</option>
+                </select>
+              </label>
+            </div>
+            <div class="pair" id="problem">
+              <label>问题分类
+                <select id="category">
+                  <option value="problem">功能异常</option><option value="install">下载或安装问题</option>
+                  <option value="connection">连接或配对问题</option>
+                </select>
+              </label>
+              <label>使用结果
+                <select id="result"><option value="failed">没能完成</option><option value="help">需要帮助</option></select>
+              </label>
+            </div>
+            <fieldset class="stars" id="stars" hidden>
+              <legend>你的评分</legend>
+              <div>
+                <label><input type="radio" name="rating" value="1" aria-label="1 星"><span>★</span></label>
+                <label><input type="radio" name="rating" value="2" aria-label="2 星"><span>★</span></label>
+                <label><input type="radio" name="rating" value="3" aria-label="3 星"><span>★</span></label>
+                <label><input type="radio" name="rating" value="4" aria-label="4 星"><span>★</span></label>
+                <label><input type="radio" name="rating" value="5" aria-label="5 星"><span>★</span></label>
+                <output id="score"></output>
+              </div>
+            </fieldset>
+            <label for="message" id="prompt">问题描述</label>
+            <textarea id="message" rows="4" maxlength="1200" spellcheck="false" aria-describedby="warning" required></textarea>
+            <div class="note"><small id="warning">请勿填写配对码、链接、日志、文件路径、姓名或联系方式。</small><small id="count">0/1200</small></div>
+            <details id="technical">
+              <summary>版本信息（选填）</summary>
+              <div class="pair">
+                <label>栖台版本<input id="version" maxlength="11" placeholder="例如 2.7.0" inputmode="decimal"></label>
+                <label>系统主版本<input id="os" maxlength="3" placeholder="例如 11 或 14" inputmode="numeric"></label>
+              </div>
+            </details>
+            <div id="diagnosis" hidden>
+              <strong>本次诊断预览</strong>
+              <p id="snapshot"></p>
+              <label class="attach"><input id="include" type="checkbox">提交时附上以上诊断</label>
+              <button type="button" id="remove" class="plain">移除诊断</button>
+            </div>
+            <p class="consent">仅维护者可见，最多保存 90 天，可凭回执撤回。提交反馈不会开启使用统计。</p>
+            <div class="actions">
+              <button class="primary" id="send">提交反馈</button>
+              <button type="button" id="copy">复制内容</button>
+            </div>
+          </fieldset>
+          <p id="notice" role="status"></p>
+          <div id="fallback" hidden>
+            <p>内容仍在当前页面，可复制保存或稍后重试。GitHub 上的内容公开可见，请先核对。</p>
+            <a href="https://github.com/rehtd/Qitai/issues/new/choose" target="_blank" rel="noopener noreferrer">到 GitHub 公开反馈 ↗</a>
+          </div>
+          <textarea id="manual" aria-label="手动复制反馈" rows="5" readonly hidden></textarea>
+        </form>
+        <section id="saved" hidden>
+          <h2 tabindex="-1">已收到你的反馈</h2>
+          <p>请单独保存下面的回执。关闭页面后无法找回，任何持有回执的人都可以查询和撤回这条反馈。</p>
+          <label>私人回执<textarea id="secret" rows="2" readonly spellcheck="false"></textarea></label>
+          <div class="actions">
+            <button class="primary" id="copy-key">复制回执</button>
+            <button id="follow">查看进度</button>
+          </div>
+          <p id="copy-status" role="status"></p>
+          <button id="again" class="plain">已保存回执，继续写反馈</button>
+        </section>
+      </section>
+      <section class="panel" id="query" hidden>
+        <h2>查询与撤回</h2>
+        <p>请粘贴提交时获得的 43 位私人回执，勿填写配对码或分享链接。</p>
+        <form id="check" autocomplete="off">
+          <label>私人回执<input type="password" id="receipt" required autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+          <button class="primary" id="search">查询进度</button>
+        </form>
+        <p id="answer" role="status"></p>
+        <div id="progress" hidden>
+          <strong id="status"></strong><p id="date"></p>
+          <h3>维护者回复</h3>
+          <p id="reply"></p>
+          <button id="withdraw" class="danger">撤回反馈</button>
+          <div id="confirm" hidden>
+            <p>撤回后将删除这条反馈，回执也会失效。此操作不可恢复。</p>
+            <div class="actions"><button id="cancel">取消</button><button id="erase" class="danger">确认撤回</button></div>
+          </div>
+        </div>
+      </section>
+      <aside>
+        <h2>反馈前，先看看</h2>
+        <p>连不上电脑时，先在电脑「设置 → 连接诊断与反馈」检查网络和配对状态。反馈时，写清楚在哪一步遇到了什么现象。</p>
+        <details>
+          <summary>会收集什么信息？</summary>
+          <p>提交时发送表单内容和你明确勾选的诊断信息。浏览器访问服务时会传送 IP 等网络信息。请勿粘贴敏感内容。</p>
+          <p>此页面不保存草稿或回执，不读取项目和本地日志。匿名使用统计默认关闭，可在栖台设置中单独开启或撤回。</p>
+        </details>
+        <details>
+          <summary>发现安全漏洞？</summary>
+          <p>请勿在普通反馈或公开讨论中描述漏洞和密钥。</p>
+          <a href="https://github.com/rehtd/Qitai/security/policy" target="_blank" rel="noopener noreferrer">查看安全报告方式 ↗</a>
+        </details>
+        <p>想公开讨论？<a href="https://github.com/rehtd/Qitai/issues/new/choose" target="_blank" rel="noopener noreferrer">GitHub Issues ↗</a></p>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
