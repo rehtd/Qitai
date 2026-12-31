@@ -369,7 +369,12 @@ async def phone_flow(device, out, port, link, fingerprint):
         await device.shell("input keyevent 4")
         await device.tap("打开 随手计数", timeout=25)
         await device.check("加一|[+]1", r"2|当前计数\s*2", timeout=20)
-        device.mark("重新打开时计数仍为 2")
+        # screenrecord emits frames on change. Finish with a real navigation
+        # after the assertion so a static counter cannot truncate the last step.
+        device.mark("重新打开时计数仍为 2，返回项目列表")
+        await asyncio.sleep(1)
+        await device.shell("input keyevent 4")
+        await device.check("打开 随手计数", timeout=25)
         await asyncio.sleep(1)
 
 
