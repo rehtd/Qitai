@@ -15,12 +15,13 @@
 <header><nav class="wrap" aria-label="主页导航">
   <a class="brand" href="./"><img width="34" height="34" src="icon.svg" alt="">栖台 <span>Qitai</span></a>
   <a class="wide" href="#video">看视频</a><a class="wide" href="#start">快速上手</a><a class="wide" href="#faq">常见问题</a>
-  <a href="https://github.com/rehtd/Qitai">GitHub ↗</a><a href="#get" class="pill">下载</a>
+  <a href="https://feedback.rehtd.top/" class="link" target="_blank" rel="noopener noreferrer">使用反馈 ↗</a>
+  <a class="repo" href="https://github.com/rehtd/Qitai">GitHub ↗</a><a href="#get" class="pill">下载</a>
 </nav></header>
 <main>
 <section class="hero wrap">
  <div class="pitch">
-  <a class="edition" href="https://github.com/rehtd/Qitai/releases/tag/v2.5.0"><i></i> V2.5.0 公开测试版 <span>查看更新 ↗</span></a>
+  <a class="edition" href="https://github.com/rehtd/Qitai/releases/tag/v2.7.0"><i></i> V2.7.0 公开测试版 <span>查看更新 ↗</span></a>
   <h1>自己做的工具，<br><em>手机随手用。</em></h1>
   <p>把用 AI 写的网页和电脑上的小工具放进栖台。手机配对一次，下次点开就用，省去反复找端口、复制网址。</p>
   <div class="actions"><a class="pill large" href="#get">免费下载 <span>↓</span></a><a class="outline" href="#try">动手试用</a></div>
@@ -93,13 +94,14 @@
  </div>
 </div></section>
 <section class="wrap get" id="get">
- <div><p class="label">免费下载 · V2.5.0</p><h2>先从电脑开始。</h2>
+ <div><p class="label">免费下载 · V2.7.0</p><h2>先从电脑开始。</h2>
  <p>安装包自带运行环境。已有用户请保留原来的数据目录，升级前先备份。安卓用户可以从配对的电脑下载安装包。</p>
- <p><a class="link" href="https://github.com/rehtd/Qitai/releases/download/v2.5.0/SHA256SUMS.txt">核对 SHA-256</a>　<a class="link" href="https://github.com/rehtd/Qitai/releases/tag/v2.5.0">发行说明 ↗</a></p></div>
+ <p><a class="link" href="https://github.com/rehtd/Qitai/releases/download/v2.7.0/SHA256SUMS.txt">核对 SHA-256</a>　<a class="link" href="https://github.com/rehtd/Qitai/releases/tag/v2.7.0">发行说明 ↗</a></p>
+ <p class="feedback">下载、安装或配对遇到困难？<a class="link" href="https://feedback.rehtd.top/" rel="noopener noreferrer" target="_blank">免登录反馈 ↗</a></p></div>
  <div class="packages">
-  <a download href="https://github.com/rehtd/Qitai/releases/download/v2.5.0/Qitai-Setup-x64.exe"><span>Windows 安装版<small>64 位 · EXE · 推荐首次使用</small></span>↓</a>
-  <a download href="https://github.com/rehtd/Qitai/releases/download/v2.5.0/Qitai-Windows-x64.zip"><span>Windows 免安装版<small>64 位 · ZIP · 解压后运行 Qitai.exe</small></span>↓</a>
-  <a download href="https://github.com/rehtd/Qitai/releases/download/v2.5.0/Qitai-Universal.apk"><span>安卓通用版<small>Android 8.0 及以上 · APK</small></span>↓</a>
+  <a download href="https://github.com/rehtd/Qitai/releases/download/v2.7.0/Qitai-Setup-x64.exe"><span>Windows 安装版<small>64 位 · EXE · 推荐首次使用</small></span>↓</a>
+  <a download href="https://github.com/rehtd/Qitai/releases/download/v2.7.0/Qitai-Windows-x64.zip"><span>Windows 免安装版<small>64 位 · ZIP · 解压后运行 Qitai.exe</small></span>↓</a>
+  <a download href="https://github.com/rehtd/Qitai/releases/download/v2.7.0/Qitai-Universal.apk"><span>安卓通用版<small>Android 8.0 及以上 · APK</small></span>↓</a>
  </div>
 </section>
 <section class="wrap faq" id="faq">
@@ -109,10 +111,10 @@
   <details><summary>不在同一个 Wi-Fi，还能用吗？</summary><p>已下载、无需后端的网页可以离线使用。异地访问自己的后端，推荐电脑和手机加入同一个 Tailscale 私网。请勿开放栖台管理端口到公网。</p></details>
   <details><summary>朋友需要安装栖台吗？</summary><p>临时体验链接可以用浏览器打开。异地分享要在电脑配置 cloudflared 等公网途径，并保持项目在线。后端分享会开放整个展示端口，包括写入接口，请使用隔离的演示数据。可在设置里撤销链接。</p></details>
   <details><summary>测试版如何升级？</summary><p>电脑端「设置 → 版本与下载」可填入官方源，选择包含公开测试版的渠道并保存。安卓原生升级需要同签名 APK，界面更新可单独选择信任的配对电脑或发行方。</p></details>
-  <details><summary>连不上，怎么反馈？</summary><p>在电脑「设置 → 连接诊断与反馈」查看排查建议。核对脱敏报告后可自行复制到 <a class="link" href="https://github.com/rehtd/Qitai/issues/new/choose">GitHub 反馈页</a>。请不要公开配对码、链接、个人日志和安全问题。</p></details>
+  <details><summary>连不上，怎么反馈？</summary><p>未配对也可以打开 <a class="link" href="https://feedback.rehtd.top/" rel="noopener noreferrer" target="_blank">使用反馈</a>，凭回执查询或撤回。电脑「设置 → 连接诊断与反馈」可检查网络。如果反馈页无法打开，可前往 <a class="link" href="https://github.com/rehtd/Qitai/issues/new/choose" rel="noopener noreferrer" target="_blank">GitHub 公开反馈</a>。请勿发送配对码、链接、个人日志或漏洞详情。</p></details>
  </div>
 </section>
 </main>
-<footer><div class="wrap"><strong>栖台 Qitai</strong><a href="https://github.com/rehtd/Qitai/blob/main/PRIVACY.md">隐私说明</a><a href="https://github.com/rehtd/Qitai/security/policy">安全</a><a href="https://github.com/rehtd/Qitai/issues/new/choose">反馈</a><a href="https://github.com/rehtd/Qitai/blob/main/LICENSE">Apache-2.0</a></div></footer>
+<footer><div class="wrap"><strong>栖台 Qitai</strong><a href="https://github.com/rehtd/Qitai/blob/main/PRIVACY.md">隐私说明</a><a href="https://github.com/rehtd/Qitai/security/policy">安全</a><a href="https://feedback.rehtd.top/" rel="noopener noreferrer" target="_blank">使用反馈</a><a href="https://github.com/rehtd/Qitai/blob/main/LICENSE">Apache-2.0</a></div></footer>
 </body>
 </html>
